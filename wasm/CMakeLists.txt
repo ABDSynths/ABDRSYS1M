@@ -28,6 +28,7 @@ target_include_directories(abdrsys1m_wasm_engine PUBLIC
 target_compile_definitions(abdrsys1m_wasm_engine PUBLIC __EMSCRIPTEN__=1)
 target_compile_options(abdrsys1m_wasm_engine PRIVATE -ffp-contract=off)
 target_link_libraries(abdrsys1m_wasm_engine PUBLIC
+    ABDShared::Sys1mSynth
     ABDShared::SynthCore
     ABDShared::DspCore
     ABDShared::ScopeCoreHeaders

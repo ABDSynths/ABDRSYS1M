@@ -3,7 +3,7 @@
 
 #include "Dsp/Sys1mCddBridge.h"
 #include "Dsp/Sys1mPatch.h"
-#include "Generated/ParameterRegistry.gen.h"
+#include <SynthEngines/Sys1m/Sys1mRegistry.gen.h>
 #include "PluginWrapper/IPluginEngine.h"
 
 #include <array>

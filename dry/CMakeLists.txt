@@ -30,7 +30,7 @@ abd_declare_synth_engine(
     ROOT_DIR "${_root}"
     SOURCES ${ABDRSYS1M_ADAPTER_SOURCES}
     COMPILE_DEFS ABDRSYS1M_HAS_WORKSPACE_SEEDER=1
-    LINK_LIBS ABDShared::SynthCore ABDShared::DspCore ABDShared::ScopeCoreHeaders ABDShared::DiagnosticProbe ABDShared::PluginWrapper
+    LINK_LIBS ABDShared::Sys1mSynth ABDShared::SynthCore ABDShared::DspCore ABDShared::ScopeCoreHeaders ABDShared::DiagnosticProbe ABDShared::PluginWrapper
 )
 
 abd_declare_synth_plugin_from_manifest(

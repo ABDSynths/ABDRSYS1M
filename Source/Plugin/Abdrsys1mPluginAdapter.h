@@ -4,7 +4,7 @@
 #include "DiagnosticProbe/DiagnosticSignalProbe.h"
 #include "Dsp/Sys1mEngine.h"
 #include "Dsp/Sys1mFactoryPresets.h"
-#include "Generated/ParameterRegistry.gen.h"
+#include <SynthEngines/Sys1m/Sys1mRegistry.gen.h>
 #include "PluginWrapper/AudioPatchMailbox.h"
 #include "PluginWrapper/PluginEngineBase.h"
 #include "PluginWrapper/SpscQueue.h"
