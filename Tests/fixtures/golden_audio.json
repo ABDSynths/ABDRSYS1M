@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "engineId": "sys1m_synth",
+  "rmsL": 0.20167837,
+  "rmsR": 0.20167837,
+  "peakL": 0.82320046,
+  "peakR": 0.82320046,
+  "dcL": 0.00019620,
+  "dcR": 0.00019620,
+  "lowBandRms": 0.11072762,
+  "midBandRms": 0.14366941,
+  "highBandRms": 0.04590667,
+  "zeroCrossRate": 0.02588889,
+  "nanInfCount": 0
+}

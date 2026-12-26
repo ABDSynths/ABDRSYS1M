@@ -1,0 +1,71 @@
+/* ABDRSYS1M Standalone: 100vh Viewport-Locked Shell, Faceplate, Patchbay & 155px Keyboard. 0 #hex/rgb/hsl. */
+html, body, #app {
+  margin: 0; padding: 0; inline-size: 100%; block-size: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; color: var(--color-text-main);
+  font-family: var(--font-sans); user-select: none;
+}
+html { background: var(--color-bg-base); }
+.abd-standalone-shell, .abd-standalone-stage {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; overflow: hidden;
+}
+.abd-standalone-top-strip, .abd-standalone-keyboard { flex: 0 0 auto; }
+
+.abdrsys1m-body {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0;
+  overflow-y: auto; overflow-x: hidden; gap: var(--space-3); padding: var(--space-3);
+  user-select: none; -webkit-user-select: none; scrollbar-gutter: stable; box-sizing: border-box;
+}
+.sys1m-faceplate { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+.sys1m-faceplate-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg);
+}
+.sys1m-faceplate-title-group, .sys1m-faceplate-meta {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+}
+.sys1m-faceplate-thumb { block-size: 30px; inline-size: auto; object-fit: contain; }
+.sys1m-faceplate-badge {
+  padding: 2px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-accent);
+  color: var(--color-accent); font-family: var(--font-mono); font-size: var(--text-md);
+  font-weight: 700; letter-spacing: 0.08em;
+}
+.sys1m-faceplate-sub, .sys1m-faceplate-flow {
+  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); letter-spacing: 0.05em;
+}
+.sys1m-faceplate-banner {
+  display: flex; justify-content: center; padding: var(--space-2);
+  border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg);
+}
+.sys1m-faceplate-banner[hidden] { display: none; }
+.sys1m-faceplate-hero { max-inline-size: min(100%, 880px); block-size: auto; object-fit: contain; }
+.sys1m-faceplate-toggle[aria-pressed="true"], .sys1m-mono-pill[aria-pressed="true"] {
+  border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-dim);
+}
+
+.sys1m-patchbay {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--color-panel-border-strong);
+  border-radius: var(--radius-panel); background: var(--color-panel-surface); overflow: visible;
+}
+.sys1m-patchbay-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.sys1m-patchbay-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.08em; color: var(--color-text-main); }
+.sys1m-patchbay-actions { display: flex; align-items: center; gap: var(--space-2); }
+.sys1m-patchbay-rails { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-1); position: relative; }
+.sys1m-jack-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.sys1m-jack-group .preview-port { display: flex; flex-direction: column; align-items: center; gap: 3px; min-inline-size: 48px; }
+.sys1m-jack-group .mod-jack { --sig-audio: var(--color-info); --sig-cv: var(--color-danger); --jack-activity: 0.2; }
+.sys1m-patchbay[data-mono-active="true"] .sys1m-jack-group .mod-jack[data-jack-direction="out"] { --jack-signal-color: var(--color-info); --jack-activity: 0.92; }
+.sys1m-patchbay[data-mono-active="true"] .sys1m-jack-group .mod-jack[data-jack-direction="in"] { --jack-signal-color: var(--color-danger); --jack-activity: 0.92; }
+.sys1m-patchbay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; overflow: visible; }
+.sys1m-patchbay-svg .cable-path { pointer-events: stroke; cursor: pointer; }
+
+.sys1m-blocks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); align-items: stretch; }
+.sys1m-blocks-grid > .abd-kit-card { min-inline-size: 0; }
+.sys1m-faceplate button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.keyboard-container.sys1m-keyboard-footer {
+  height: 155px; display: flex; flex-direction: column; padding: 6px 12px; flex-shrink: 0;
+  box-sizing: border-box; position: relative; background: var(--color-panel-bg);
+  border-block-start: 2px solid var(--color-panel-border);
+}

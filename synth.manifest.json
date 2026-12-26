@@ -1,0 +1,52 @@
+{
+  "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "productId": "abdrsys1m",
+  "archetype": "dedicated_synth",
+  "brand": {
+    "title": "ABDRSYS1M",
+    "subtitle": "Roland SYSTEM-1m ACB Semi-Modular"
+  },
+  "theme": {
+    "defaultFamily": "system1m",
+    "defaultPolarity": "dark",
+    "chassisMaterial": "anodized-dark",
+    "cheekStyle": "rack-ears"
+  },
+  "engine": {
+    "typeId": "sys1m_synth",
+    "contractId": "roland_system1m",
+    "parameterSpecId": "roland_system1m_parameter_spec",
+    "modulationMatrixId": null,
+    "panelExport": "createSys1mPanel",
+    "surfaceMode": "unitkit_blocks"
+  },
+  "banks": {
+    "mode": "abdbank",
+    "abdModelFolder": "ABDRSYS1M",
+    "brandFolder": "Roland/SYSTEM-1m",
+    "scopeModels": ["abdrsys1m", "roland_system1m", "roland-system1m"],
+    "graduatesFromBaseRompler": true,
+    "factoryBankId": "Roland_System1m.abdbank",
+    "fixturePath": "Tests/fixtures/Roland_System1m.abdbank"
+  },
+  "fxRack": [],
+  "hardwareBridge": {
+    "contractId": "roland_system1m",
+    "defaultMode": "mirror"
+  },
+  "tools": {
+    "arpeggiator": true,
+    "chordModal": false,
+    "mpcPads": true,
+    "pianoRoll": true,
+    "controlSequencer": false,
+    "midiLearn": true,
+    "performanceDeck": false,
+    "liveSysExInspector": false
+  },
+  "custom": {
+    "cppHooks": null,
+    "webEntry": null
+  }
+}
