@@ -282,7 +282,17 @@ def vst_params_for_take(take) -> list[tuple[int, float]]:
     return sorted(vals.items())
 
 
-def render_vst(take, out: Path) -> None:
+def compensate_stepped(idx: int, t: float) -> float:
+    """Compensate clap-wrapper VST3 bug: stepCount = range + 1 makes asClapValue use N+1."""
+    p = PARAMS[idx]
+    if p["isDiscrete"] or p["valueType"] == 3:
+        rng = p["max"] - p["min"]
+        if rng >= 1.0:
+            return t * rng / (rng + 1.0)
+    return t
+
+
+def render_vst(take, out: Path, compensate: bool = False) -> None:
     if out.exists() and out.stat().st_size > 1000:
         return
     tid = take["id"]
@@ -293,6 +303,8 @@ def render_vst(take, out: Path) -> None:
            "--velocity", str(take.get("velocity", 100)),
            "--out", str(out), "--format", "json"]
     for idx, t in vst_params_for_take(take):
+        if compensate:
+            t = compensate_stepped(idx, t)
         cmd += ["--param", f"#{idx}={t:.6f}"]
     if take.get("midiEvents"):
         ev = []
@@ -313,9 +325,12 @@ def main():
     ap.add_argument("--skip-vst", action="store_true")
     ap.add_argument("--skip-rcli", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--compensate-stepped", action="store_true")
+    ap.add_argument("--vst-dir", default=None)
     args = ap.parse_args()
+    out_v = Path(args.vst_dir) if args.vst_dir else OUT_V
     OUT_R.mkdir(parents=True, exist_ok=True)
-    OUT_V.mkdir(parents=True, exist_ok=True)
+    out_v.mkdir(parents=True, exist_ok=True)
     takes = load_takes()
     if args.only:
         takes = [t for t in takes if any(o in t["id"] for o in args.only)]
@@ -333,7 +348,7 @@ def main():
                 print("RCLI FAIL", tid, e, flush=True)
         if not args.skip_vst:
             try:
-                render_vst(t, OUT_V / f"{tid}.wav")
+                render_vst(t, out_v / f"{tid}.wav", compensate=args.compensate_stepped)
                 ok_v += 1
             except Exception as e:
                 fail_v += 1

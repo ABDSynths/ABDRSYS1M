@@ -13,8 +13,9 @@ import soundfile as sf
 
 ROOT = Path(r"D:\desarrollos\ABDSynths\ABDRSYS1M")
 AUDIT = ROOT / "hw_captures" / "audit_fixups_20261226"
-RCLI = AUDIT / "_renders_rcli"
-VST = AUDIT / "_renders_vst3"
+RCLI = AUDIT / "_renders_live_rcli"
+VST = AUDIT / "_renders_live_vst3"
+VSTC = AUDIT / "_renders_live_vst3"  # live VST3 without compensation (B01 fixed)
 REPORTS = ROOT / "hw_captures" / "reports"
 AB_LISTEN = REPORTS / "ab_listen"
 
@@ -149,7 +150,7 @@ def frame_centroids(a, sr, t0, t1, frame=2048, hop=512):
             "p95": round(float(np.percentile(arr, 95)), 1)}
 
 
-def analyze_file(path: Path, dur: float, note_off: float):
+def analyze_file(path: Path, dur: float, note_off: float, do_traj: bool = True, do_lfo: bool = True):
     a, sr = load_wav(path)
     out: dict[str, Any] = {}
     # phases
@@ -218,10 +219,16 @@ def analyze_file(path: Path, dur: float, note_off: float):
                 if rel_idx is not None:
                     out["releaseMs"] = round((rel_idx - off_idx) * dt * 1000.0, 1)
     # LFO rate via modulation envelope in sustain window (for takes with modulation)
-    t0 = max(0.05, 0.15 * note_off)
-    t1 = max(t0 + 0.3, 0.9 * note_off)
-    fr, _ = lfo_rate_from_env(a, sr, t0, t1, 0.1, 80.0)
-    out["envModRateHz"] = round(fr, 3)
+    out["envModRateHz"] = None
+    if do_lfo:
+        t0 = max(0.05, 0.15 * note_off)
+        t1 = max(t0 + 0.3, 0.9 * note_off)
+        fr, _ = lfo_rate_from_env(a, sr, t0, t1, 0.1, 80.0)
+        out["envModRateHz"] = round(fr, 3)
+    if not do_traj:
+        out["pitchTrajHz"] = []
+        out["pitchTrajHopSec"] = 0.0
+        return out
     # instantaneous pitch trajectory via frame FFT peak (for pitch env / portamento / filter env)
     seg = seg_of(a, sr, 0.0, min(dur, note_off + 0.2))
     x = 0.5 * (seg[:, 0] + seg[:, 1])
@@ -299,21 +306,24 @@ def main():
             continue
         dur = float(take.get("durSec", 1.0))
         noff = float(take.get("noteOffSec", 0.6))
-        sources = {"hw": hw_path, "rcli": RCLI / f"{tid}.wav", "vst": VST / f"{tid}.wav"}
+        sources = {"hw": hw_path, "rcli": RCLI / f"{tid}.wav", "vst": VST / f"{tid}.wav",
+                   "vstcorr": VSTC / f"{tid}.wav"}
         entry = {"group": group_of(tid), "sources": {}}
         for src, p in sources.items():
             if not p.exists():
                 entry["sources"][src] = None
                 continue
+            need_traj = tid.startswith(("fix_penv", "fix_porta", "fix_fenv", "fix_selfosc", "fix_keytrack", "fix_lfo_pitch"))
+            need_lfo = tid.startswith(("fix_lfo", "fix_G17", "fix_pc_", "fix_G"))
             try:
-                entry["sources"][src] = analyze_file(p, dur, noff)
+                entry["sources"][src] = analyze_file(p, dur, noff, do_traj=need_traj, do_lfo=need_lfo)
             except Exception as e:
                 entry["sources"][src] = {"error": str(e)}
         results[tid] = entry
         for phase in ("attack", "sustain", "tail"):
             row = {"group": entry["group"], "take_id": tid, "phase": phase}
             vals = {}
-            for src in ("hw", "rcli", "vst"):
+            for src in ("hw", "rcli", "vst", "vstcorr"):
                 s = entry["sources"].get(src)
                 d = s.get(phase) if isinstance(s, dict) else None
                 vals[src] = d
@@ -334,6 +344,10 @@ def main():
             row["rcli_minus_hw_centroidPct"] = round((vals["rcli"]["centroidHz"] / vals["hw"]["centroidHz"] - 1) * 100, 2) if vals.get("rcli") and vals.get("hw") and vals["hw"].get("centroidHz") else None
             row["vst_minus_hw_centroidPct"] = round((vals["vst"]["centroidHz"] / vals["hw"]["centroidHz"] - 1) * 100, 2) if vals.get("vst") and vals.get("hw") and vals["hw"].get("centroidHz") else None
             row["vst_minus_rcli_rmsDb"] = delta("vst", "rmsDbfs", "rcli")
+            row["vstcorr_minus_hw_rmsDb"] = delta("vstcorr", "rmsDbfs")
+            row["vstcorr_minus_hw_centroidPct"] = round((vals["vstcorr"]["centroidHz"] / vals["hw"]["centroidHz"] - 1) * 100, 2) if vals.get("vstcorr") and vals.get("hw") and vals["hw"].get("centroidHz") else None
+            row["vstcorr_minus_rcli_rmsDb"] = delta("vstcorr", "rmsDbfs", "rcli")
+            row["vstcorr_minus_rcli_centroidPct"] = round((vals["vstcorr"]["centroidHz"] / vals["rcli"]["centroidHz"] - 1) * 100, 2) if vals.get("vstcorr") and vals.get("rcli") and vals["rcli"].get("centroidHz") else None
             rows.append(row)
     REPORTS.mkdir(parents=True, exist_ok=True)
     # write JSON

@@ -156,9 +156,9 @@ int main()
 
     // 7. CC119 Voice Mode & active patch_level_db + tempo_sync
     auto p119 = Sys1mPatch::initSaw();
-    applyWireCcToPatch(p119, 119, 0);   assert(p119.voiceMode == 0);
-    applyWireCcToPatch(p119, 119, 64);  assert(p119.voiceMode == 1);
-    applyWireCcToPatch(p119, 119, 127); assert(p119.voiceMode == 2);
+    applyWireCcToPatch(p119, 119, 0);   assert(p119.voiceMode == 1); // Mono
+    applyWireCcToPatch(p119, 119, 64);  assert(p119.voiceMode == 2); // Unison
+    applyWireCcToPatch(p119, 119, 127); assert(p119.voiceMode == 0); // Poly
 
     auto renderPair = [&](const Sys1mPatch& pA, const Sys1mPatch& pB) -> float {
         std::vector<float> aL(12288, 0.0f), aR(12288, 0.0f), bL(12288, 0.0f), bR(12288, 0.0f);

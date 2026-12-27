@@ -35,12 +35,17 @@ def main():
     for tid in bad:
         t = dict(takes[tid])
         ccs = {int(x["cc"]): int(x["value"]) for x in t.get("midiCc", [])}
-        if tid.startswith("fix_penv_"):
-            ccs[119] = 0  # mono single voice for clean pitch-env measurement
-        # lower oscillator/noise/sub mixer gains
-        for c in (16, 17, 18, 19):
-            if c in ccs and ccs[c] > 56:
-                ccs[c] = 56
+        is_preset = tid.startswith("fix_pc_") or tid.startswith("fix_G")
+        if is_preset:
+            # presets: scale cleanly via Expression (CC11) without changing timbre
+            ccs[11] = 32
+        else:
+            if tid.startswith("fix_penv_"):
+                ccs[119] = 0  # mono single voice for clean pitch-env measurement
+            # lower oscillator/noise/sub mixer gains
+            for c in (16, 17, 18, 19):
+                if c in ccs and ccs[c] > 56:
+                    ccs[c] = 56
         t["midiCc"] = [{"cc": k, "value": v} for k, v in sorted(ccs.items())]
         fixed_takes.append(t)
     rp = LVL / "recipe_lvlfix.json"
