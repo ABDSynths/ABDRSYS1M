@@ -1,4 +1,7 @@
 #include "Plugin/Abdrsys1mPluginAdapter.h"
+#include "Testing/RtAllocationGuard.h"
+
+ABD_INSTALL_GLOBAL_RT_NEW_HOOKS()
 
 #include <array>
 #include <atomic>
@@ -32,5 +35,14 @@ int main()
             if (!std::isfinite(l[i]) || !std::isfinite(r[i])) bad.fetch_add(1);
     }
     ctrl.join();
+    eng->allNotesOff();
+
+    abd::testing::RtAllocationGuard rtGuard;
+    eng->noteOn(64, 0.8f);
+    (void)eng->renderBlock(l.data(), r.data(), 128);
+    eng->noteOff(64);
+    eng->allNotesOff();
+    if (!rtGuard.isZeroAlloc()) return 1;
+
     return bad.load() == 0 ? 0 : 1;
 }
