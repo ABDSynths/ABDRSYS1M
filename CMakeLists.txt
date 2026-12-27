@@ -32,7 +32,7 @@ target_link_libraries(abdrsys1m_dsp INTERFACE ABDShared::Sys1mSynth)
 enable_testing()
 
 set(_libs ABDShared::Sys1mSynth ABDShared::SynthCore ABDShared::DspCore ABDShared::ScopeCoreHeaders ABDShared::DiagnosticProbe ABDShared::Testing)
-abd_add_synth_headless_test(NAME Sys1mDspTests ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}" SOURCES Tests/Sys1mDspTests.cpp ${ABDRSYS1M_DSP_SOURCES} LINK_LIBS ${_libs})
+abd_add_synth_headless_test(NAME Sys1mDspTests ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}" SOURCES Tests/Sys1mDspTests.cpp LINK_LIBS ${_libs})
 abd_add_synth_headless_test(NAME ABDRSYS1M_PluginAdapterTests ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}" SOURCES Tests/Abdrsys1mPluginAdapterTests.cpp ${ABDRSYS1M_ADAPTER_SOURCES} LINK_LIBS ${_libs})
 abd_add_synth_headless_test(NAME ABDRSYS1M_AudioThreadSafetyTests ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}" SOURCES Tests/Abdrsys1mAudioThreadSafetyTests.cpp ${ABDRSYS1M_ADAPTER_SOURCES} LINK_LIBS ${_libs})
 abd_add_synth_headless_test(NAME ABDRSYS1M_DrySmoke ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}" SOURCES Tests/Abdrsys1mDrySmoke.cpp ${ABDRSYS1M_ADAPTER_SOURCES} LINK_LIBS ${_libs})

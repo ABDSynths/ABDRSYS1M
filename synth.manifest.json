@@ -1,6 +1,7 @@
 {
   "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
   "schemaVersion": "1.0.0",
+  "version": "0.1.0",
   "productId": "abdrsys1m",
   "archetype": "dedicated_synth",
   "brand": {
@@ -25,7 +26,11 @@
     "mode": "abdbank",
     "abdModelFolder": "ABDRSYS1M",
     "brandFolder": "Roland/SYSTEM-1m",
-    "scopeModels": ["abdrsys1m", "roland_system1m", "roland-system1m"],
+    "scopeModels": [
+      "abdrsys1m",
+      "roland_system1m",
+      "roland-system1m"
+    ],
     "graduatesFromBaseRompler": true,
     "factoryBankId": "Roland_System1m.abdbank",
     "fixturePath": "Tests/fixtures/Roland_System1m.abdbank"
@@ -48,5 +53,10 @@
   "custom": {
     "cppHooks": null,
     "webEntry": null
+  },
+  "workspace": {
+    "requiredRepos": [
+      "ABDShared"
+    ]
   }
 }
