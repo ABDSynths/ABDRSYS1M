@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,10 +14,11 @@ int main()
         else      { ++failed; std::printf("[FAIL] %s\n", msg); }
     };
 
-    abd::sys1m::plugin::Abdrsys1mPluginEngine plugin;
+    auto pluginPtr = std::make_unique<abd::sys1m::plugin::Abdrsys1mPluginEngine>();
+    auto& plugin = *pluginPtr;
     check(std::string(plugin.getEngineTypeId()) == "sys1m_synth", "typeId == sys1m_synth");
     check(std::string(plugin.getEngineDisplayName()) == "ABDRSYS1M", "displayName == ABDRSYS1M");
-    check(plugin.getParamCount() == 71u, "paramCount == 71");
+    check(plugin.getParamCount() == 73u, "paramCount == 73");
     check(plugin.getFactoryPresetCount() == 24, "factoryPresetCount == 24");
     check(std::string(plugin.getFactoryPresetName(0)) == "Init ACB Saw", "preset 0 == Init ACB Saw");
 

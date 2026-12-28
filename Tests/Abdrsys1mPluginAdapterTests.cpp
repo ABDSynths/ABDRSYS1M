@@ -18,7 +18,7 @@ int main()
 
     auto eng = abd::plugin::createPluginEngine();
     eng->prepare(48000.0, 128);
-    check(eng->getParamCount() == 71u, "71 SSOT parameters");
+    check(eng->getParamCount() == 73u, "73 SSOT parameters");
 
     eng->noteOn(60, 0.9f);
     std::array<float, 128> l {}, r {};

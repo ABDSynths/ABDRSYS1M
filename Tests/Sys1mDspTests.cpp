@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <vector>
 
 using namespace abd::sys1m::dsp;
@@ -40,7 +41,8 @@ int main()
 {
     constexpr double kSr = 96000.0;
     constexpr int kBlock = 256;
-    Sys1mEngine eng;
+    auto engPtr = std::make_unique<Sys1mEngine>();
+    auto& eng = *engPtr;
     eng.prepare(kSr, kBlock);
 
     // 1. Bipolar CC64 exact zero check
