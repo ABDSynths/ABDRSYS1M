@@ -98,7 +98,9 @@ button, [role="button"], .abd-engine-btn, .abd-route-btn { touch-action: manipul
 .sys1m-blocks-grid .abd-segmented__segment[aria-checked="true"],
 .sys1m-blocks-grid .abd-segmented__segment.is-active,
 .abd-drawer .abd-segmented__segment[aria-checked="true"],
-.abd-drawer .abd-segmented__segment.is-active {
+.abd-drawer .abd-segmented__segment.is-active,
+.abd-modal-dialog .abd-segmented__segment[aria-checked="true"],
+.abd-modal-dialog .abd-segmented__segment.is-active {
   background: var(--color-accent); color: var(--color-on-accent, var(--color-bg-base)); border-color: var(--color-accent);
 }
 .sys1m-blocks-grid [data-param-id$="_wave"] .abd-segmented__segment--glyphed {
