@@ -34,6 +34,7 @@ export const ES_LOCALE = {
     clear: 'Limpiar cables',
     hide: 'Ocultar cables',
     show: 'Mostrar cables',
+    matrix: 'Matriz',
   },
   prm: {
     imported: 'Archivo .PRM importado',

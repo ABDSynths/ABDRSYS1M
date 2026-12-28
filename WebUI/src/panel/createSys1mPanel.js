@@ -1,5 +1,10 @@
-import { mountFaceplatePatchOverlay, mountKitBlockGroup, UnitBindingScope } from '@abdsynths/shared/components/unit-kit';
-import { SYS1M_BLOCK_ROWS, SYS1M_IN_PORTS, SYS1M_OUT_PORTS } from './sys1mBlocks.js';
+import {
+  createSemiModularMatrixModal,
+  mountFaceplatePatchOverlay,
+  mountKitBlockGroup,
+  UnitBindingScope,
+} from '@abdsynths/shared/components/unit-kit';
+import { SYS1M_BLOCK_ROWS, SYS1M_IN_PORTS, SYS1M_NORMALLED_ROUTES, SYS1M_OUT_PORTS } from './sys1mBlocks.js';
 import { SYS1M_UNIT_ID } from './sys1mBlockDrawer.js';
 import { t } from '../i18n/index.js';
 
@@ -18,6 +23,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
       </div>
       <div class="sys1m-faceplate-meta">
         <button type="button" class="abd-engine-btn sys1m-mono-pill" data-action="toggle-mono" aria-pressed="false"></button>
+        <button type="button" class="abd-engine-btn" data-action="open-matrix"></button>
         <button type="button" class="abd-engine-btn" data-action="clear-cables"></button>
         <button type="button" class="abd-engine-btn" data-action="hide-cables"></button>
         <button type="button" class="abd-engine-btn sys1m-faceplate-toggle" data-action="toggle-faceplate" aria-pressed="false">FRONTAL</button>
@@ -29,6 +35,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
   container.appendChild(faceplate);
 
   const monoBtn = faceplate.querySelector('[data-action="toggle-mono"]');
+  const matrixBtn = faceplate.querySelector('[data-action="open-matrix"]');
   const clearBtn = faceplate.querySelector('[data-action="clear-cables"]');
   const hideBtn = faceplate.querySelector('[data-action="hide-cables"]');
   const toggleBtn = faceplate.querySelector('[data-action="toggle-faceplate"]');
@@ -56,10 +63,27 @@ export function createSys1mPanel(container, bridge, options = {}) {
     inPorts: SYS1M_IN_PORTS,
   });
 
+  const matrixModal = createSemiModularMatrixModal({
+    title: 'Matriz Semi-Modular — SYSTEM-1m',
+    titleEn: 'Semi-Modular Matrix — SYSTEM-1m',
+    locale,
+    outPorts: SYS1M_OUT_PORTS,
+    inPorts: SYS1M_IN_PORTS,
+    normalledRoutes: SYS1M_NORMALLED_ROUTES,
+    readParam: (k) => Number(bridge?.getParam?.(k) ?? 0),
+    writeParam: (k, v) => {
+      bridge?.beginGesture?.(k);
+      bridge?.setParam?.(k, v);
+      bridge?.endGesture?.(k);
+    },
+    onClearAll: () => patchOverlay.clearCables(),
+  });
+
   const updateLabels = () => {
     void locale;
     if (toggleBtn) toggleBtn.textContent = locale === 'en' ? 'FACEPLATE' : 'FRONTAL';
     if (monoBtn) monoBtn.textContent = t('patchbay.monoBtn');
+    if (matrixBtn) matrixBtn.textContent = t('patchbay.matrix');
     if (clearBtn) clearBtn.textContent = t('patchbay.clear');
     if (hideBtn) hideBtn.textContent = t(patchOverlay.mgr.cablesHidden ? 'patchbay.show' : 'patchbay.hide');
   };
@@ -75,6 +99,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
     bridge?.setParam?.('voice_mode', cur === 1 ? 0 : 1);
     bridge?.endGesture?.('voice_mode');
   });
+  matrixBtn?.addEventListener('click', () => matrixModal.open());
   clearBtn?.addEventListener('click', () => patchOverlay.clearCables());
   hideBtn?.addEventListener('click', () => {
     const hidden = patchOverlay.toggleCables();
@@ -86,6 +111,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
     scope.sync(st, bridge);
     for (const grp of blockGroups) grp.evaluateConditions(st);
     patchOverlay.syncFromBridge();
+    matrixModal.sync();
     const isMono = faceplate.dataset.monoActive === 'true';
     monoBtn?.setAttribute('aria-pressed', isMono ? 'true' : 'false');
     if (monoBtn) monoBtn.title = t(isMono ? 'patchbay.monoHint' : 'patchbay.polyHint');
@@ -103,10 +129,12 @@ export function createSys1mPanel(container, bridge, options = {}) {
     setLocale: (nextLoc) => {
       locale = nextLoc === 'en' ? 'en' : 'es';
       updateLabels();
+      matrixModal.setLocale(locale);
       for (const grp of blockGroups) grp.setLocale?.(locale);
     },
     destroy: () => {
       unsub?.();
+      matrixModal.destroy();
       patchOverlay.destroy();
       for (const grp of blockGroups) grp.destroy?.();
       scope.destroy();
