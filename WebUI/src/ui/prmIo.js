@@ -4,13 +4,19 @@ export function triggerPrmImportPicker({ bridge, onImported } = {}) {
   if (typeof document === 'undefined') return;
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.prm,.PRM,text/plain';
+  input.accept = '.prm,.PRM,.bin,.BIN,text/plain,application/octet-stream';
   input.addEventListener('change', async () => {
     const file = input.files?.[0];
     if (!file) return;
+    if (/\.bin$/i.test(file.name)) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const res = await bridge?.importKoaBinBytes?.(bytes, file.name).catch(() => null);
+      onImported?.(Boolean(res?.ok), file.name);
+      return;
+    }
     const text = await file.text();
     const res = await bridge?.importPrmText?.(text).catch(() => null);
-    onImported?.(Boolean(res), file.name);
+    onImported?.(Boolean(res?.ok ?? res), file.name);
   });
   input.click();
 }
@@ -35,7 +41,12 @@ export function attachPrmDropRouter(targetEl, { bridge } = {}) {
   const onDrop = async (e) => {
     e.preventDefault();
     const file = e.dataTransfer?.files?.[0];
-    if (!file || !/\.prm$/i.test(file.name)) return;
+    if (!file || !/\.(prm|bin)$/i.test(file.name)) return;
+    if (/\.bin$/i.test(file.name)) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await bridge?.importKoaBinBytes?.(bytes, file.name).catch(() => null);
+      return;
+    }
     const text = await file.text();
     await bridge?.importPrmText?.(text).catch(() => null);
   };

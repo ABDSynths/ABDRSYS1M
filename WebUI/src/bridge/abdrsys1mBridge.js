@@ -1,6 +1,7 @@
 import { createUniversalSynthBridge } from '@abdsynths/shared/standalone-host';
 import { PARAMETERS_SPEC } from '../contracts/registry.gen.js';
 import { parseSys1mPrmText, serializeSys1mPrmState } from './sys1mPrmCodec.js';
+import { parseSys1mKoaBin } from './sys1mBinCodec.js';
 
 const PRESET_NAMES = [
   'Init ACB Saw', 'SuperSaw Anthem', 'SH Sub Bass', 'Dual Chorus Pad',
@@ -37,6 +38,14 @@ export function createSys1mBridge() {
           presetName: parsed.patchName || 'Imported PRM',
         }));
         return { ok: true, patchName: parsed.patchName, state: parsed.state };
+      },
+      importKoaBinBytes: async (bytes, fileName = '') => {
+        const parsed = parseSys1mKoaBin(bytes, { bankName: fileName });
+        if (!parsed.ok || parsed.presets.length === 0) return { ok: false, error: 'Invalid Roland .bin bank' };
+        activeBankPresets = parsed.presets;
+        const first = parsed.presets[0];
+        await baseBridge.setStateJson(JSON.stringify({ params: first.params, presetName: first.name }));
+        return { ok: true, bankName: parsed.bankName, count: parsed.presets.length, presets: parsed.presets };
       },
       exportPrmText: async () => {
         const st = baseBridge.getState();

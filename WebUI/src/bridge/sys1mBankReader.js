@@ -1,4 +1,5 @@
 import { parseSys1mPrmText } from './sys1mPrmCodec.js';
+import { isSys1mKoaBin, parseSys1mKoaBin } from './sys1mBinCodec.js';
 
 function toUint8Array(input) {
   if (input instanceof Uint8Array) return input;
@@ -56,6 +57,11 @@ export function readSys1mBankArchive(input) {
     } catch {
       return { ok: false, presets: [], bytes };
     }
+  }
+
+  if (isSys1mKoaBin(bytes)) {
+    const koa = parseSys1mKoaBin(bytes);
+    if (koa.ok) return { ok: true, presets: koa.presets, bytes };
   }
 
   const text = new TextDecoder('utf-8').decode(bytes);
