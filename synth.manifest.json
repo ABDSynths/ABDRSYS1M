@@ -35,7 +35,11 @@
     "factoryBankId": "Roland_System1m.abdbank",
     "fixturePath": "Tests/fixtures/Roland_System1m.abdbank"
   },
-  "fxRack": [],
+  "fxRack": [
+    "roland_sys1m_tone_crusher",
+    "roland_sys1m_delay",
+    "roland_sys1m_reverb"
+  ],
   "hardwareBridge": {
     "contractId": "roland_system1m",
     "defaultMode": "mirror"

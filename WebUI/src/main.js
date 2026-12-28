@@ -12,6 +12,7 @@ import { PARAMETERS_SPEC } from './contracts/registry.gen.js';
 import { createSys1mBridge } from './bridge/abdrsys1mBridge.js';
 import { createSys1mBlockDrawer, SYS1M_UNIT_ID } from './panel/sys1mBlockDrawer.js';
 import { createSys1mPanel } from './panel/createSys1mPanel.js';
+import { createSys1mFxRackController } from './ui/sys1mFxRack.js';
 import { attachPrmDropRouter, triggerPrmExportDownload, triggerPrmImportPicker } from './ui/prmIo.js';
 import * as i18n from './i18n/index.js';
 
@@ -35,6 +36,7 @@ export async function mountStandaloneSys1m(rootEl, options = {}) {
         onOpenDrawer: (spec, api, inst) => drawer.openBlock(spec, api, inst),
       });
     },
+    createFxRack: createSys1mFxRackController,
     openBankModal: (opts) => import('./ui/bankSetup.js').then((m) => m.openSys1mUnifiedBankModal(opts)),
     hardwareContract: rolandSystem1mContract,
     parameters: PARAMETERS_SPEC.parameters,
