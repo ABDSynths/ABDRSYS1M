@@ -5,7 +5,7 @@ import { runStandaloneSynthCertification } from '@abdsynths/shared/standalone-ho
 import manifest from '../synth.manifest.json';
 import { createSys1mBridge } from '../WebUI/src/bridge/abdrsys1mBridge.js';
 import { mountStandaloneSys1m } from '../WebUI/src/main.js';
-import { SYS1M_BLOCK_ROWS } from '../WebUI/src/panel/sys1mBlocks.js';
+import { SYS1M_BLOCK_ROWS, SYS1M_FX_PARAM_KEYS } from '../WebUI/src/panel/sys1mBlocks.js';
 import { PARAMETERS_SPEC } from '../WebUI/src/contracts/registry.gen.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -22,8 +22,8 @@ runStandaloneSynthCertification({
 });
 
 describe('ABDRSYS1M Domain Compliance', () => {
-  it('covers 100% of 71 CDD v2.0 parameters in UnitKit blocks (0 orphans)', () => {
-    const uiKeys = new Set();
+  it('covers 100% of 71 CDD v2.0 parameters in UnitKit blocks + FX Rack (0 orphans)', () => {
+    const uiKeys = new Set(SYS1M_FX_PARAM_KEYS);
     for (const row of SYS1M_BLOCK_ROWS) {
       for (const sec of row.sections) {
         for (const p of [...(sec.basic || []), ...(sec.expanded || [])]) {

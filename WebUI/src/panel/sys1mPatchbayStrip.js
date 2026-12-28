@@ -28,7 +28,7 @@ const IN_BY_PORT = new Map(IN_PORTS.map((i) => [i.port, i]));
 
 export function mountSys1mPatchbayStrip(hostEl, bridge, getLocale = () => 'es') {
   const wrap = document.createElement('section');
-  wrap.className = 'sys1m-patchbay';
+  wrap.className = 'abd-kit-card sys1m-patchbay';
   wrap.dataset.monoActive = 'false';
 
   const head = document.createElement('div');
@@ -127,9 +127,16 @@ export function mountSys1mPatchbayStrip(hostEl, bridge, getLocale = () => 'es') 
     hideBtn.textContent = t(mgr.cablesHidden ? 'patchbay.show' : 'patchbay.hide');
   };
 
-  const syncFromBridge = () => {
+  const readParam = (key) => {
+    const direct = bridge?.getParam?.(key);
+    if (Number.isFinite(Number(direct))) return Number(direct);
     const st = bridge?.getState?.() || {};
-    const isMono = Math.round(st.voice_mode ?? 0) === 1;
+    const fromParams = st.params?.[key] ?? st[key];
+    return Number.isFinite(Number(fromParams)) ? Number(fromParams) : 0;
+  };
+
+  const syncFromBridge = () => {
+    const isMono = Math.round(readParam('voice_mode')) === 1;
     wrap.dataset.monoActive = isMono ? 'true' : 'false';
     monoBtn.setAttribute('aria-pressed', isMono ? 'true' : 'false');
     monoBtn.title = t(isMono ? 'patchbay.monoHint' : 'patchbay.polyHint');
@@ -137,13 +144,17 @@ export function mountSys1mPatchbayStrip(hostEl, bridge, getLocale = () => 'es') 
     syncing = true;
     mgr.cables.clear();
     for (const ip of IN_PORTS) {
-      const idx = Math.round(st[ip.paramKey] ?? 0);
+      const idx = Math.round(readParam(ip.paramKey));
       const out = OUT_BY_IDX.get(idx);
       if (out) mgr.addCable('sys1m', out.port, 'sys1m', ip.port, null, false);
     }
     syncing = false;
     mgr.render();
   };
+
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => mgr.render()) : null;
+  ro?.observe(rails);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => mgr.render());
 
   refreshLabels();
   syncFromBridge();
@@ -152,6 +163,6 @@ export function mountSys1mPatchbayStrip(hostEl, bridge, getLocale = () => 'es') 
     el: wrap,
     syncFromBridge,
     setLocale: refreshLabels,
-    destroy: () => { mgr.detach(); wrap.remove(); },
+    destroy: () => { ro?.disconnect(); mgr.detach(); wrap.remove(); },
   };
 }

@@ -91,17 +91,18 @@ button, [role="button"], .abd-engine-btn, .abd-route-btn { touch-action: manipul
 }
 
 .sys1m-patchbay {
+  --sig-audio: var(--color-info); --sig-cv: var(--color-danger);
   position: relative; display: flex; flex-direction: column; gap: var(--space-2);
   padding: var(--space-2) var(--space-3); border: 1px solid var(--color-panel-border-strong);
   border-radius: var(--radius-panel); background: var(--color-panel-surface); overflow: visible;
 }
 .sys1m-patchbay-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
 .sys1m-patchbay-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.08em; color: var(--color-text-main); }
-.sys1m-patchbay-actions { display: flex; align-items: center; gap: var(--space-2); }
-.sys1m-patchbay-rails { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-1); position: relative; }
-.sys1m-jack-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.sys1m-jack-group .preview-port { display: flex; flex-direction: column; align-items: center; gap: 3px; min-inline-size: 48px; }
-.sys1m-jack-group .mod-jack { --sig-audio: var(--color-info); --sig-cv: var(--color-danger); --jack-activity: 0.2; }
+.sys1m-patchbay-actions { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.sys1m-patchbay-rails { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; position: relative; }
+.sys1m-jack-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.sys1m-jack-group .preview-port { display: flex; flex-direction: column; align-items: center; gap: 3px; min-inline-size: 40px; }
+.sys1m-jack-group .mod-jack { --jack-activity: 0.2; }
 .sys1m-patchbay[data-mono-active="true"] .sys1m-jack-group .mod-jack[data-jack-direction="out"] { --jack-signal-color: var(--color-info); --jack-activity: 0.92; }
 .sys1m-patchbay[data-mono-active="true"] .sys1m-jack-group .mod-jack[data-jack-direction="in"] { --jack-signal-color: var(--color-danger); --jack-activity: 0.92; }
 .sys1m-patchbay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; overflow: visible; }

@@ -37,14 +37,15 @@ export function createSys1mPanel(container, bridge, options = {}) {
     toggleBtn.setAttribute('aria-pressed', String(!bannerEl.hidden));
   });
 
-  const patchbay = mountSys1mPatchbayStrip(faceplate, bridge, () => locale);
   const blockGroups = [];
+  let lastGrid = faceplate;
 
   for (const row of SYS1M_BLOCK_ROWS) {
     const grid = document.createElement('div');
     grid.className = 'abd-kit-grid abd-kit-grid--blocks sys1m-blocks-grid';
     grid.dataset.row = row.row;
     faceplate.appendChild(grid);
+    lastGrid = grid;
     const grp = mountKitBlockGroup(grid, scope, bridge, row.sections, {
       unitId: options.unitId || SYS1M_UNIT_ID,
       locale,
@@ -53,6 +54,8 @@ export function createSys1mPanel(container, bridge, options = {}) {
     grp.evaluateConditions(bridge?.getState?.() || {});
     blockGroups.push(grp);
   }
+
+  const patchbay = mountSys1mPatchbayStrip(lastGrid, bridge, () => locale);
 
   const syncFromBridge = () => {
     const st = bridge?.getState?.() || {};
