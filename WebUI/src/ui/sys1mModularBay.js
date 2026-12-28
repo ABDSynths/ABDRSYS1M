@@ -10,9 +10,12 @@ import ringMod from '../../../../ABDModular/specs/modules/ring_mod.module.json';
 import mixer from '../../../../ABDModular/specs/modules/mixer.module.json';
 import pinkNoise from '../../../../ABDModular/specs/modules/pink_noise.module.json';
 import sys1mOsc from '../../../../ABDModular/specs/modules/sys1m_osc.module.json';
+import sys1mMixer from '../../../../ABDModular/specs/modules/sys1m_mixer.module.json';
 import sys1mVcf from '../../../../ABDModular/specs/modules/sys1m_vcf.module.json';
 import sys1mLfo from '../../../../ABDModular/specs/modules/sys1m_lfo.module.json';
-import sys1mAmp from '../../../../ABDModular/specs/modules/sys1m_amp.module.json';
+import sys1mPitchEnv from '../../../../ABDModular/specs/modules/sys1m_pitch_env.module.json';
+import sys1mEnv from '../../../../ABDModular/specs/modules/sys1m_env.module.json';
+import sys1mVca from '../../../../ABDModular/specs/modules/sys1m_vca.module.json';
 import sys1mScatter from '../../../../ABDModular/specs/modules/sys1m_scatter.module.json';
 
 const STORAGE_KEY = 'abdrsys1m.modularBay.v2';
@@ -20,7 +23,8 @@ const STORAGE_KEY = 'abdrsys1m.modularBay.v2';
 const CURATED_SPECS = [
   turingSeq, wavefolder, sampleAndHold, bbdDelay, phaser4,
   adsr, envAd, ringMod, mixer, pinkNoise,
-  sys1mOsc, sys1mVcf, sys1mLfo, sys1mAmp, sys1mScatter,
+  sys1mOsc, sys1mMixer, sys1mVcf, sys1mLfo,
+  sys1mPitchEnv, sys1mEnv, sys1mVca, sys1mScatter,
 ];
 
 const DEFAULT_BAY_STATE = {
