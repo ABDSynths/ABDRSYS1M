@@ -77,6 +77,12 @@ export function createSys1mPanel(container, bridge, options = {}) {
       bridge?.endGesture?.(k);
     },
     onClearAll: () => patchOverlay.clearCables(),
+    cablePrefs: {
+      getPrefs: patchOverlay.getCablePrefs,
+      setTension: patchOverlay.setCableTension,
+      setSignalPulse: patchOverlay.setSignalPulse,
+      setShowNormalled: patchOverlay.setShowNormalled,
+    },
   });
 
   const updateLabels = () => {
