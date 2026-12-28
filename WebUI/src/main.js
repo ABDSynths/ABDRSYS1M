@@ -1,8 +1,6 @@
 import '@abdsynths/midi-keyb/keyboard.css';
 import { createKeyboard } from '@abdsynths/midi-keyb';
-import '@abdsynths/shared/styles/core';
-import '@abdsynths/shared/themes/system1m.css';
-import '@abdsynths/shared/themes/system1m-light.css';
+import '@abdsynths/shared/styles';
 import '@abdsynths/shared/rack-kit/styles/rack-tokens.css';
 import '@abdsynths/shared/rack-kit/styles/module-chassis.css';
 import './styles/abdrsys1m-standalone.css';
@@ -18,6 +16,9 @@ import { attachPrmDropRouter, triggerPrmExportDownload, triggerPrmImportPicker }
 import * as i18n from './i18n/index.js';
 
 export async function mountStandaloneSys1m(rootEl, options = {}) {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('abdrsys1m.themeFamily') === 'audiolab') {
+    localStorage.removeItem('abdrsys1m.themeFamily');
+  }
   let drawer = null;
   let detachDrop = null;
   let localeRef = 'es';
@@ -70,6 +71,7 @@ export async function mountStandaloneSys1m(rootEl, options = {}) {
     },
     options,
   });
+  document.getElementById('abd-boot-splash')?.remove();
   if (!app) return null;
   const origDestroy = app.destroy;
   app.destroy = () => { detachDrop?.(); drawer?.destroy?.(); origDestroy?.(); };
