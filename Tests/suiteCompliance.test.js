@@ -17,12 +17,12 @@ runStandaloneSynthCertification({
   mountApp: mountStandaloneSys1m,
   sampleParamKey: 'lpf_cutoff',
   sampleParamValue: 1234,
-  expectedMinParams: 71,
+  expectedMinParams: 73,
   requireWasmBinary: true,
 });
 
 describe('ABDRSYS1M Domain Compliance', () => {
-  it('covers 100% of 71 CDD v2.0 parameters in UnitKit blocks + FX Rack (0 orphans)', () => {
+  it('covers 100% of 73 CDD v2.0 parameters in UnitKit blocks + FX Rack (0 orphans)', () => {
     const uiKeys = new Set(SYS1M_FX_PARAM_KEYS);
     for (const row of SYS1M_BLOCK_ROWS) {
       for (const sec of row.sections) {
