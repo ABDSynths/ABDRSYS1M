@@ -108,6 +108,20 @@ button, [role="button"], .abd-engine-btn, .abd-route-btn { touch-action: manipul
 .sys1m-patchbay-svg .cable-path { pointer-events: stroke; cursor: pointer; }
 .sys1m-blocks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); align-items: stretch; }
 .sys1m-blocks-grid > .abd-kit-card { min-inline-size: 0; }
+.sys1m-blocks-grid .abd-kit-cell--wide { flex: 1 1 100%; min-inline-size: 0; }
+.sys1m-blocks-grid .abd-segmented--compact .abd-segmented__group,
+.abd-drawer .abd-segmented--compact .abd-segmented__group { flex-wrap: wrap; justify-content: center; gap: 2px; }
+.sys1m-blocks-grid .abd-segmented__segment[aria-checked="true"],
+.sys1m-blocks-grid .abd-segmented__segment.is-active,
+.abd-drawer .abd-segmented__segment[aria-checked="true"],
+.abd-drawer .abd-segmented__segment.is-active {
+  background: var(--color-accent); color: var(--color-on-accent, var(--color-bg-base)); border-color: var(--color-accent);
+}
+.sys1m-blocks-grid [data-param-id$="_wave"] .abd-segmented__segment--glyphed {
+  flex-direction: column; gap: 2px; min-inline-size: 38px; block-size: auto; min-block-size: 28px; padding: 3px 5px;
+}
+.sys1m-blocks-grid [data-param-id$="_wave"] .abd-segmented__glyph { display: inline-flex; align-items: center; justify-content: center; }
+.sys1m-blocks-grid [data-param-id$="_wave"] .abd-segmented__text { font-size: 8px; line-height: 1; }
 
 .keyboard-container.sys1m-keyboard-footer {
   height: 155px; display: flex; flex-direction: column; padding: 6px 12px; flex-shrink: 0;
