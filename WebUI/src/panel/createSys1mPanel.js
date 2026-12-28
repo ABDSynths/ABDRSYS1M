@@ -125,6 +125,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
     el: faceplate,
     blockGroups,
     patchOverlay,
+    openMatrix: () => matrixModal.open(),
     syncFromBridge,
     setLocale: (nextLoc) => {
       locale = nextLoc === 'en' ? 'en' : 'es';

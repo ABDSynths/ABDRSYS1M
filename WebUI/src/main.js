@@ -58,7 +58,11 @@ export async function mountStandaloneSys1m(rootEl, options = {}) {
       { key: 'osc1_color', min: 0, max: 100, step: 1 },
       { key: 'filter_env_depth', min: -80, max: 80, step: 1 },
     ],
-    extraActions: (action, _val, { bridge }) => {
+    customToolsItems: [
+      { label: 'Semi-Modular Matrix...', labelEs: 'Matriz Semi-Modular...', action: 'openPatchMatrix', shortcut: 'Ctrl+Shift+X' },
+    ],
+    extraActions: (action, _val, { bridge, panel }) => {
+      if (action === 'openPatchMatrix') { panel?.openMatrix?.(); return true; }
       if (action === 'importSyx') { triggerPrmImportPicker({ bridge }); return true; }
       if (action === 'exportSyx') { void triggerPrmExportDownload({ bridge }); return true; }
       if (action === 'openWorkspaceBackup') {
