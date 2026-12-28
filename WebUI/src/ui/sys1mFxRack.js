@@ -1,10 +1,11 @@
-import { FxFaceplateModal, FxRackChassisPanel } from '@abdsynths/shared/components';
+import { FxFaceplateModal, FxRackChassisPanel, MultiBusFxRackModal } from '@abdsynths/shared/components';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 
 export function createSys1mFxRackController(bridge, getLocale) {
   let panel = null;
   let faceplate = null;
+  let topoModal = null;
   const saved = [{ tone: 0, crusher: 0 }, 35, 35];
   const bypassed = [false, false, false];
   const num = (k, def = 0) => {
@@ -107,12 +108,26 @@ export function createSys1mFxRackController(bridge, getLocale) {
     sync();
   };
 
+  const openTopology = () => {
+    if (!topoModal) {
+      topoModal = new MultiBusFxRackModal({
+        inputMode: 'single', enableSidechainConfig: false, locale: getLocale(),
+        initialTopology: 0, initialSendTargets: [0, 1, 2, -1],
+        getRackSlots: readSlots, onOpenFaceplate: openFaceplate,
+        bridge: { setTopology: () => {}, setBusMute: (i, m) => toggleBypass(i, m) },
+      });
+    }
+    topoModal.toggle();
+  };
+
   function mount(hostEl) {
     if (!hostEl) return;
     panel = new FxRackChassisPanel(hostEl, {
       orientation: 'horizontal', slotCount: 3, collapsible: true, initialCollapsed: true,
-      inputMode: 'single', lockedSlots: true, showTopology: false, collapsedLabel: 'EFFECTS RACK',
+      inputMode: 'single', lockedSlots: true, showTopology: true,
+      collapsedLabel: 'ROLAND SYSTEM-1m FX RACK (TONE/CRUSHER · DELAY · REVERB)',
       locale: getLocale(), getSlots: readSlots,
+      onOpenTopology: openTopology,
       onOpenFaceplate: openFaceplate,
       onToggleBypass: toggleBypass,
       onChangeSlotMix: (bayIdx, mix01) => {
@@ -128,7 +143,7 @@ export function createSys1mFxRackController(bridge, getLocale) {
 
   function sync() { panel?.setSlots?.(readSlots()); }
   function toggle() { panel?.toggle?.(); }
-  function setLocale(loc) { panel?.setLocale?.(loc); faceplate?.setLocale?.(loc); }
-  function destroy() { faceplate?.destroy?.(); faceplate = null; panel?.destroy?.(); panel = null; }
-  return { mount, sync, toggle, setLocale, destroy };
+  function setLocale(loc) { panel?.setLocale?.(loc); faceplate?.setLocale?.(loc); topoModal?.setLocale?.(loc); }
+  function destroy() { topoModal?.destroy?.(); topoModal = null; faceplate?.destroy?.(); faceplate = null; panel?.destroy?.(); panel = null; }
+  return { mount, sync, openTopology, toggle, setLocale, destroy };
 }
