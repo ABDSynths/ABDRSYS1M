@@ -95,13 +95,20 @@ button, [role="button"], .abd-engine-btn, .abd-route-btn { touch-action: manipul
 .sys1m-blocks-grid .abd-kit-cell--wide { flex: 1 1 100%; min-inline-size: 0; }
 .sys1m-blocks-grid .abd-segmented--compact .abd-segmented__group,
 .abd-drawer .abd-segmented--compact .abd-segmented__group { flex-wrap: wrap; justify-content: center; gap: 2px; }
-.sys1m-blocks-grid .abd-segmented__segment[aria-checked="true"],
-.sys1m-blocks-grid .abd-segmented__segment.is-active,
 .abd-drawer .abd-segmented__segment[aria-checked="true"],
 .abd-drawer .abd-segmented__segment.is-active,
 .abd-modal-dialog .abd-segmented__segment[aria-checked="true"],
 .abd-modal-dialog .abd-segmented__segment.is-active {
   background: var(--color-accent); color: var(--color-on-accent, var(--color-bg-base)); border-color: var(--color-accent);
+}
+.sys1m-blocks-grid .abd-kit-cell--fader { min-inline-size: 40px; }
+.sys1m-blocks-grid .abd-kit-cell--fader .abd-kit-ctrl-slot { align-items: flex-start; }
+.sys1m-blocks-grid .abd-kit-block-instances {
+  block-size: 24px; min-block-size: 24px; flex: 0 0 24px;
+  align-items: center; justify-content: center; margin: 0; padding: 0;
+}
+.sys1m-blocks-grid:has(.abd-kit-block-instances) > .abd-kit-card > .abd-kit-block-body:not(:has(> .abd-kit-block-instances))::before {
+  content: ""; display: block; inline-size: 100%; block-size: 24px; flex: 0 0 24px;
 }
 .sys1m-blocks-grid [data-param-id$="_wave"] .abd-segmented__segment--glyphed {
   flex-direction: column; gap: 2px; min-inline-size: 38px; block-size: auto; min-block-size: 28px; padding: 3px 5px;
