@@ -45,7 +45,7 @@ export async function mountStandaloneSys1m(rootEl, options = {}) {
     i18n,
     maxVoices: 4,
     aboutRepo: 'ajabadia/ABDRSYS1M',
-    aboutVersion: '0.1.0',
+    aboutVersion: '0.1.1',
     aboutImageSrc: './assets/models/roland-system1m.webp',
     keyboardSpecs: {
       footerClass: 'sys1m-keyboard-footer',

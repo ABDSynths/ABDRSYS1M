@@ -220,7 +220,7 @@ const PluginDescriptor& getPluginDescriptor()
 {
     static const PluginDescriptor kDesc {
         "com.abdsynths.abdrsys1m", "ABDRSYS1M", "ABD Synths",
-        "https://github.com/ajabadia/ABDRSYS1M", "0.1.0",
+        "https://github.com/ajabadia/ABDRSYS1M", "0.1.1",
         "Roland SYSTEM-1m ACB Semi-Modular Synthesizer", 'RSY1', 1280, 820, true, true, 0u
     };
     return kDesc;
