@@ -49,8 +49,9 @@ def load_registry():
         })
     assert len(params) == 71, len(params)
     assert len(laws) == 71, len(laws)
-    # LUTs
-    lt = (SNAP / "Sys1mLutTables.gen.h").read_text(encoding="utf-8")
+    # LUTs: live engine uses ABDShared/Code/SynthEngines/Sys1m (B14/B18 regenerated LUTs)
+    live_luts = Path(r"D:\desarrollos\ABDSynths\ABDShared\Code\SynthEngines\Sys1m\Sys1mLutTables.gen.h")
+    lt = (live_luts if live_luts.exists() else SNAP / "Sys1mLutTables.gen.h").read_text(encoding="utf-8")
     def arr(name):
         mm = re.search(name + r" \{\{(.*?)\}\};", lt, re.S)
         return [pf(x) for x in re.findall(r"[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?f?", mm.group(1))]

@@ -583,8 +583,7 @@ def tone_crush_metrics(src):
             mus.append(10 * math.log10(max(float(Pavg[mm].sum()), 1e-20)))
         out["tone"][tid] = {"rmsDbfs": round(db(np.sqrt(np.mean(s ** 2))), 2), "bandDbRel125": [round(float(v), 1) for v in (np.array(mus) - mus[0])],
                             "slopeDbOct": round(float(np.polyfit(np.arange(len(mus)), mus, 1)[0]), 2)}
-    for tid in sorted(k for k in REC if k.startswith("fix_crusher_")):
-        a, sr = load(src, tid)
+    def crush_one(a, sr):
         x = mono(a)
         s = seg(x, sr, 0.15, 0.55)
         n = len(s); X = np.abs(np.fft.rfft(s * np.hanning(n), 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1.0 / sr)
@@ -595,8 +594,28 @@ def tone_crush_metrics(src):
         rms = float(np.sqrt(np.mean(s ** 2)))
         # crest factor
         crest = db(np.max(np.abs(s))) - db(rms)
-        out["crusher"][tid] = {"rmsDbfs": round(db(rms), 2), "centroidHz": round(cen, 1), "hfAbove4kDb": round(10 * math.log10(max(hf, 1e-20)), 2),
-                                "crestDb": round(crest, 2), "peakDbfs": round(db(np.max(np.abs(s))), 2)}
+        return {"rmsDbfs": round(db(rms), 2), "centroidHz": round(cen, 1), "hfAbove4kDb": round(10 * math.log10(max(hf, 1e-20)), 2),
+                "crestDb": round(crest, 2), "peakDbfs": round(db(np.max(np.abs(s))), 2)}
+    for tid in sorted(k for k in REC if k.startswith("fix_crusher_")):
+        a, sr = load(src, tid)
+        d = crush_one(a, sr)
+        if src == "hw" and MAN.get(tid) != A / f"{tid}.wav":
+            # captura lvlfix (nivel reducido): anadir la captura principal como referencia de nivel
+            d["lvlfixReduced"] = True
+            mp = A / f"{tid}.wav"
+            if mp.exists():
+                am, srm = sf.read(str(mp), always_2d=True, dtype="float64")
+                if am.shape[1] == 1:
+                    am = np.repeat(am, 2, axis=1)
+                dm = crush_one(am, int(srm))
+                d["rmsDbfsMain"] = dm["rmsDbfs"]
+                d["peakDbfsMain"] = dm["peakDbfs"]
+                d["crestDbMain"] = dm["crestDb"]
+                d["hfAbove4kDbMain"] = dm["hfAbove4kDb"]
+                d["centroidHzMain"] = dm["centroidHz"]
+        else:
+            d["lvlfixReduced"] = False
+        out["crusher"][tid] = d
     return out
 
 def fx_metrics(src):

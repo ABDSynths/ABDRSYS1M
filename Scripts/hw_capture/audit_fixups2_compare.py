@@ -42,17 +42,18 @@ def dig(d, path):
     return cur
 
 
-def table(title, section, path, scale=1.0, nd=2, filt=None):
+def table(title, section, path, scale=1.0, nd=2, filt=None, sub=None):
     print(f"\n== {title} ==")
     print("item".ljust(28), "HW".rjust(10), "RCLI".rjust(10), "VST".rjust(10))
-    hw = res["hw"][section]
+    hw = res["hw"][section][sub] if sub else res["hw"][section]
     for k, hd in hw.items():
         if filt and not filt(k):
             continue
         label = hd.get("cc", k) if isinstance(hd, dict) else k
         row = []
         for src in ("hw", "rcli", "vst"):
-            v = dig(res[src][section], [k] + path)
+            base = res[src][section][sub] if sub else res[src][section]
+            v = dig(base, [k] + path)
             try:
                 row.append(f"{float(v) * scale:.{nd}f}")
             except Exception:

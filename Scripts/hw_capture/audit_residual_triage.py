@@ -78,24 +78,52 @@ def phase_windows(dur, note_off):
     )
 
 
-def analyze_take(hw_p, r_p, v_p, dur, note_off):
+def phase_clip_frac(a, sr, t0, t1):
+    i0 = max(0, min(len(a), int(round(t0 * sr))))
+    i1 = max(i0 + 16, min(len(a), int(round(t1 * sr))))
+    s = a[i0:i1]
+    return float(np.mean(np.abs(s) > 0.999)) if len(s) else 0.0
+
+
+def analyze_take(hw_p, r_p, v_p, dur, note_off, main_p=None, level_fixed=False):
     out = {}
-    a_hw, sr = load(hw_p)
-    floor, qmin = local_floor(a_hw, sr)
+    a_cap, sr = load(hw_p)
+    a_main = None
+    if level_fixed and main_p is not None and Path(main_p).exists() and Path(main_p).resolve() != Path(hw_p).resolve():
+        a_main, _ = load(main_p)
+    floor_cap, qmin_cap = local_floor(a_cap, sr)
+    floor_main, qmin_main = local_floor(a_main, sr) if a_main is not None else (floor_cap, qmin_cap)
     wins = phase_windows(dur, note_off)
     a_r = load(r_p)[0] if r_p.exists() else None
     a_v = load(v_p)[0] if v_p.exists() else None
+    tail_ref, tail_floor, tail_qmin = a_cap, floor_cap, qmin_cap
     for ph, (t0, t1) in wins.items():
-        h = phase_rms(a_hw, sr, t0, t1)
+        h_cap = phase_rms(a_cap, sr, t0, t1)
+        h_main = phase_rms(a_main, sr, t0, t1) if a_main is not None else None
+        main_clip = phase_clip_frac(a_main, sr, t0, t1) if a_main is not None else None
+        if level_fixed and a_main is not None and main_clip == 0.0:
+            # lvlfix = nivel reducido: se compara nivel contra la captura principal (sin clipping en la fase)
+            ref, ref_name, comparable, floor, qmin = h_main, "main", True, floor_main, qmin_main
+        elif level_fixed:
+            ref, ref_name, comparable, floor, qmin = h_cap, "lvlfix-reduced", False, floor_cap, qmin_cap
+        else:
+            ref, ref_name, comparable, floor, qmin = h_cap, "hw", True, floor_cap, qmin_cap
+        if ph == "tail":
+            tail_ref, tail_floor, tail_qmin = (a_main, floor_main, qmin_main) if ref_name == "main" else (a_cap, floor_cap, qmin_cap)
         r = phase_rms(a_r, sr, t0, t1) if a_r is not None else None
         v = phase_rms(a_v, sr, t0, t1) if a_v is not None else None
-        margin = h - floor
+        margin = ref - floor
         out[ph] = {
-            "hw": round(h, 2),
+            "hw": round(ref, 2),
+            "hwCapture": round(h_cap, 2),
+            "hwMain": round(h_main, 2) if h_main is not None else None,
+            "levelRef": ref_name,
+            "levelFixed": bool(level_fixed),
+            "levelComparable": bool(comparable),
             "rcli": round(r, 2) if r is not None else None,
             "vst": round(v, 2) if v is not None else None,
-            "rcliMinusHw": round(r - h, 2) if r is not None else None,
-            "vstMinusHw": round(v - h, 2) if v is not None else None,
+            "rcliMinusHw": round(r - ref, 2) if r is not None else None,
+            "vstMinusHw": round(v - ref, 2) if v is not None else None,
             "marginDb": round(margin, 2),
             "measurable": bool(margin >= MARGIN_DB),
             "solid": bool(margin >= SOLID_DB),
@@ -105,14 +133,14 @@ def analyze_take(hw_p, r_p, v_p, dur, note_off):
     if t1 - t0 >= 0.4:
         n = 4
         edges = np.linspace(t0, t1, n + 1)
-        seg = [phase_rms(a_hw, sr, edges[i], edges[i + 1]) for i in range(n)]
+        seg = [phase_rms(tail_ref, sr, edges[i], edges[i + 1]) for i in range(n)]
         slope = (seg[-1] - seg[0]) / max(1e-6, (t1 - t0))
         out["tailTraj"] = [round(x, 1) for x in seg]
         out["tailSlopeDbPerSec"] = round(slope, 1)
     # presence of digital silence in HW (>=100 ms continuous below -200 dBFS frames)
-    out["floorDbfs"] = round(floor, 2)
-    out["quietestDbfs"] = round(qmin, 2)
-    out["hwDurSec"] = round(len(a_hw) / sr, 3)
+    out["floorDbfs"] = round(tail_floor, 2)
+    out["quietestDbfs"] = round(tail_qmin, 2)
+    out["hwDurSec"] = round(len(a_cap) / sr, 3)
     return out
 
 
@@ -132,6 +160,8 @@ for t in r1:
     takes[tid] = {
         "ds": 1,
         "hw": hw,
+        "hwMain": A1 / f"{tid}.wav",
+        "levelFixed": bool(j.get("levelFixed")) or ("lvlfix" in str(hw).replace("\\", "/")),
         "rcli": A1 / "_renders_live_rcli" / f"{tid}.wav",
         "vst": A1 / "_renders_live_vst3" / f"{tid}.wav",
         "dur": float(t.get("durSec", j.get("durSec", 1.0))),
@@ -146,6 +176,8 @@ for j in (m2["jobs"] if isinstance(m2, dict) else m2):
     takes[tid] = {
         "ds": 2,
         "hw": hw,
+        "hwMain": None,
+        "levelFixed": False,
         "rcli": A2 / "_renders_rcli" / f"{tid}.wav",
         "vst": A2 / "_renders_vst3" / f"{tid}.wav",
         "dur": float(j.get("durSec", 1.0)),
@@ -180,7 +212,8 @@ for fam, spec in FAMILIES.items():
         t = takes[tid]
         if not t["hw"].exists():
             continue
-        rows[tid] = analyze_take(t["hw"], t["rcli"], t["vst"], t["dur"], t["noteOff"])
+        rows[tid] = analyze_take(t["hw"], t["rcli"], t["vst"], t["dur"], t["noteOff"],
+                                 main_p=t.get("hwMain"), level_fixed=t.get("levelFixed", False))
     res["families"][fam] = {"phases": list(spec["phase"]), "takes": rows}
 
 # ---------- preset feature coverage ----------
@@ -253,6 +286,41 @@ res["coverage"] = {
     "nGolden": len(gold), "nOnboard": len(onb),
 }
 
+# ---------- crusher split: captura principal vs lvlfix (nivel reducido) ----------
+def seg_stats(a, sr, t0, t1):
+    i0 = max(0, min(len(a), int(round(t0 * sr))))
+    i1 = max(i0 + 16, min(len(a), int(round(t1 * sr))))
+    s = a[i0:i1]
+    m = 0.5 * (s[:, 0] + s[:, 1])
+    r = float(np.sqrt(np.mean(m ** 2)))
+    pk = float(np.max(np.abs(m)))
+    return db(r), db(pk), db(pk) - db(r)
+
+
+def take_stats(path: Path, dur, note_off):
+    a, sr = load(path)
+    t0, t1 = phase_windows(dur, note_off)["sustain"]
+    r, pk, cr = seg_stats(a, sr, t0, t1)
+    return {"rms": round(r, 2), "peak": round(pk, 2), "crest": round(cr, 2)}
+
+
+crusher_split = {}
+cids = [f"fix_crusher_{cc}" for cc in (0, 16, 32, 48, 64, 80, 96, 112, 127)] + ["fix_G16_Crusher_Industrial_Bass_long"]
+for tid in cids:
+    t = takes.get(tid)
+    main = A1 / f"{tid}.wav"
+    if t is None or not main.exists():
+        continue
+    used = t["hw"]
+    is_lvl = "lvlfix" in str(used).replace("\\", "/")
+    crusher_split[tid] = {
+        "hwManifest": str(used),
+        "hwPrincipal": take_stats(main, t["dur"], t["noteOff"]),
+        "sw": take_stats(t["rcli"], t["dur"], t["noteOff"]) if t["rcli"].exists() else None,
+        "hwLvlfix": take_stats(used, t["dur"], t["noteOff"]) if (is_lvl and used.exists()) else None,
+    }
+res["crusherSplit"] = crusher_split
+
 # ---------- summary ----------
 def med(xs):
     xs = [x for x in xs if x is not None]
@@ -264,23 +332,46 @@ for fam, info in res["families"].items():
     rows = info["takes"]
     entry = {}
     for ph in info["phases"]:
-        meas = [r for r in rows.values() if r[ph]["measurable"]]
+        meas_all = [r for r in rows.values() if r[ph]["measurable"]]
         non = [r for r in rows.values() if not r[ph]["measurable"]]
         marginal = [k for k, r in rows.items() if r[ph]["measurable"] and not r[ph]["solid"]]
+        # nivel: solo filas con referencia de nivel valida (excluye lvlfix-reduced)
+        meas = [r for r in meas_all if r[ph].get("levelComparable", True)]
+        noncomp = sorted(k for k, r in rows.items() if not r[ph].get("levelComparable", True))
         deltas = [abs(r[ph]["rcliMinusHw"]) for r in meas if r[ph]["rcliMinusHw"] is not None]
         big = [abs(r[ph]["rcliMinusHw"]) for r in meas if r[ph]["rcliMinusHw"] is not None and abs(r[ph]["rcliMinusHw"]) >= 3.0]
         hw_vals = [r[ph]["hw"] for r in rows.values()]
         entry[ph] = {
-            "n": len(rows), "measurable": len(meas), "notMeasurable": len(non),
+            "n": len(rows), "measurable": len(meas_all), "notMeasurable": len(non),
             "hwMin": round(min(hw_vals), 1) if hw_vals else None,
             "hwMax": round(max(hw_vals), 1) if hw_vals else None,
             "medianAbsDeltaDb": round(med(deltas), 2) if deltas else None,
             "takesAbsDeltaGe3": len(big),
+            "levelNonComparable": len(noncomp),
+            "levelNonComparableIds": noncomp[:40],
             "nonMeasurableIds": sorted(k for k, r in rows.items() if not r[ph]["measurable"])[:40],
             "marginalIds": sorted(marginal)[:40],
         }
     fam_summary[fam] = entry
 res["summary"] = fam_summary
+
+# ---------- lvlfix refs (capturas a nivel reducido) ----------
+lvlfix_refs = {}
+for tid, t in sorted(takes.items()):
+    if not t.get("levelFixed") or t.get("hwMain") is None or not t["hwMain"].exists() or not t["hw"].exists():
+        continue
+    a_cap, sr = load(t["hw"])
+    a_main, _ = load(t["hwMain"])
+    wins = phase_windows(t["dur"], t["noteOff"])
+    refs, offs = {}, {}
+    for ph, (t0, t1) in wins.items():
+        if t1 - t0 < 0.03:
+            continue
+        clip = phase_clip_frac(a_main, sr, t0, t1)
+        refs[ph] = "main" if clip == 0.0 else "lvlfix-reduced"
+        offs[ph] = round(phase_rms(a_cap, sr, t0, t1) - phase_rms(a_main, sr, t0, t1), 1)
+    lvlfix_refs[tid] = {"refs": refs, "lvlfixMinusMainDb": offs}
+res["lvlfixRefs"] = lvlfix_refs
 
 (REP / "residual_triage.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
 
@@ -292,16 +383,71 @@ W("Solo lectura sobre capturas y renders existentes; no se modifico el motor ni 
 W(f"- Piso de ruido HW de referencia (`_hw_reset_init.wav`, idle): **{HW_IDLE_DB:.1f} dBFS RMS** (peak -100.5 dBFS).")
 W(f"- Piso local por toma: RMS del bloque de 100 ms mas silencioso, acotado por abajo a {HW_IDLE_DB:.1f} dBFS.")
 W(f"- Criterio **medible**: RMS HW en la fase >= piso local + {MARGIN_DB:.0f} dB. Si no, la diferencia SW-HW queda dentro del ruido/piso de la captura y no se puede cerrar con estas tomas.")
-W("- Fases: mismas ventanas que `VST_PARITY_REPORT.csv` (attack 0..min(0.05, 0.25·noteOff); sustain 0.55..0.95·noteOff; tail noteOff+0.15..+2.0 s).\n")
+W("- Fases: mismas ventanas que `VST_PARITY_REPORT.csv` (attack 0..min(0.05, 0.25·noteOff); sustain 0.55..0.95·noteOff; tail noteOff+0.15..+2.0 s).")
+W("- **Capturas lvlfix (nivel reducido)**: 22 tomas se recapturaron con ganancia menor (manifest `levelFixed`; misma receta MIDI/PRM, nivel grabado ~4..21 dB por debajo de la principal). Para metricas de nivel se usa la captura principal cuando no tiene muestras a full-scale en la fase (`levelRef=main`); si la principal tiene clipping en la fase se mantiene lvlfix y la comparacion de nivel se marca no comparable (`levelRef=lvlfix-reduced`, excluida de medianas y de |delta|>=3). Crest/forma siguen usando la captura del manifest. Ver 1.2.\n")
 
 W("## 1. Resumen por familia residual\n")
-W("| Familia | Fase | Tomas | Medibles | No medibles | HW min..max dBFS | Mediana abs(RCLI-HW) dB | Tomas con |delta|>=3 dB | No medibles (IDs) |")
-W("|---|---|---:|---:|---:|---|---:|---:|---|")
+W("| Familia | Fase | Tomas | Medibles | No medibles | HW min..max dBFS | Mediana abs(RCLI-HW) dB | Tomas con |delta|>=3 dB | lvlfix nivel no comp. | No medibles (IDs) |")
+W("|---|---|---:|---:|---:|---|---:|---:|---:|---|")
 for fam, info in res["families"].items():
     for ph in info["phases"]:
         s = fam_summary[fam][ph]
         nid = ", ".join(s["nonMeasurableIds"][:6]) + (" ..." if len(s["nonMeasurableIds"]) > 6 else "")
-        W(f"| {fam} | {ph} | {s['n']} | {s['measurable']} | {s['notMeasurable']} | {s['hwMin']}..{s['hwMax']} | {s['medianAbsDeltaDb']} | {s['takesAbsDeltaGe3']} | {nid or '—'} |")
+        ncomp = s.get("levelNonComparable", 0)
+        W(f"| {fam} | {ph} | {s['n']} | {s['measurable']} | {s['notMeasurable']} | {s['hwMin']}..{s['hwMax']} | {s['medianAbsDeltaDb']} | {s['takesAbsDeltaGe3']} | {ncomp or '—'} | {nid or '—'} |")
+W("")
+W("Mediana abs(RCLI-HW) y |delta|>=3 se calculan solo con filas `levelComparable` (referencia de nivel valida; ver 1.2). `lvlfix nivel no comp.` = fases donde la captura principal tiene clipping y la unica HW es lvlfix (nivel reducido).\n")
+
+W("### 1.1 Crusher: captura principal vs lvlfix (nivel reducido) y estado del objetivo de crest\n")
+W("El manifest remapea `fix_crusher_16..127` a `lvlfix/` (captura HW a nivel reducido, ~6-9 dB por debajo de la principal); `fix_crusher_0` usa la captura principal. "
+  "La captura principal del crusher no tiene clipping en ninguna fase, asi que la fila `crusher` de la tabla 1 ya compara el nivel contra la principal (`levelRef=main`) y no esta sesgada por el nivel reducido de lvlfix. "
+  "Comparacion separada contra ambas referencias (misma ventana sustain de este informe; el SW es el mismo render en ambos casos):\n")
+W("| Toma | HW principal RMS / pico / crest | SW RMS / pico / crest | HW lvlfix RMS / pico / crest | dRMS SW-princ | dRMS SW-lvlfix | dCrest SW-princ | dCrest SW-lvlfix |")
+W("|---|---|---|---|---:|---:|---:|---:|")
+
+def _f3(d):
+    return f"{d['rms']} / {d['peak']} / {d['crest']}" if d else "—"
+
+
+def _fd(a, b, k):
+    return f"{a[k] - b[k]:+.2f}" if (a and b) else "—"
+
+
+for tid, row in crusher_split.items():
+    hp, sw, lv = row["hwPrincipal"], row["sw"], row["hwLvlfix"]
+    W(f"| {tid.replace('fix_', '')} | {_f3(hp)} | {_f3(sw)} | {_f3(lv)} | {_fd(sw, hp, 'rms')} | {_fd(sw, lv, 'rms')} | {_fd(sw, hp, 'crest')} | {_fd(sw, lv, 'crest')} |")
+W("")
+
+cc_rows = [v for k, v in crusher_split.items() if k.startswith("fix_crusher_")]
+lv_rows = [r for r in cc_rows if r["hwLvlfix"] and r["sw"]]
+pr_rows = [r for r in cc_rows if r["sw"]]
+g16r = crusher_split.get("fix_G16_Crusher_Industrial_Bass_long", {})
+
+
+def _rng(vals):
+    return f"{min(vals):+.2f}..{max(vals):+.2f}" if vals else "—"
+
+
+d_rms_p = [r["sw"]["rms"] - r["hwPrincipal"]["rms"] for r in pr_rows]
+d_rms_l = [r["sw"]["rms"] - r["hwLvlfix"]["rms"] for r in lv_rows]
+d_cr_p = [r["sw"]["crest"] - r["hwPrincipal"]["crest"] for r in pr_rows]
+d_cr_l = [r["sw"]["crest"] - r["hwLvlfix"]["crest"] for r in lv_rows]
+W("**Veredicto crusher:**\n")
+worst_rms = max((abs(r["sw"]["rms"] - r["hwPrincipal"]["rms"]) for r in pr_rows), default=0.0)
+W(f"- **Nivel**: contra la captura principal, SW-HW = {_rng(d_rms_p)} dB (coincide en la mayoria; mayor desvio {worst_rms:.2f} dB). Contra lvlfix, SW-HW = {_rng(d_rms_l)} dB: es el nivel reducido de la captura lvlfix, no un error de nivel del DSP. No comparar el nivel SW contra lvlfix sin corregir ese offset.")
+W(f"- **Crest (cumplido vs captura principal)**: CC16..127 contra la captura principal, SW-HW = {_rng(d_cr_p)} dB. Contra lvlfix, SW-HW = {_rng(d_cr_l)} dB: la captura principal esta limitada a ~-0.25 dBFS y lvlfix muestra la misma salida HW sin limitar (crest ~14.5 dB, picos equivalentes +1.2..+2.7 dBFS a nivel nominal). El render SW lleva techo a ~-0.26 dBFS para reproducir la principal; su forma interna sin techo tiene crest 14.35..14.94 dB (igual a lvlfix; ver `REVERB_LFOAMP_CRUSHER_LAWS.md` 3.3).")
+if g16r and g16r.get("sw"):
+    hp, sw = g16r["hwPrincipal"], g16r["sw"]
+    W(f"- **G16 (CC12=72, captura principal)**: SW RMS/pico/crest {sw['rms']} / {sw['peak']} / {sw['crest']} vs HW {hp['rms']} / {hp['peak']} / {hp['crest']}; no sobreexcita (pico {sw['peak']} dBFS).")
+W("")
+
+W("### 1.2 Tomas lvlfix: referencia de nivel por fase\n")
+W("22 tomas tienen captura `lvlfix` (nivel reducido, manifest `levelFixed`; misma receta MIDI/PRM). Para nivel se usa la captura principal cuando no tiene muestras a full-scale en la fase (`main`); si la principal tiene clipping en la fase se usa `lvlfix-reduced` y esa fila queda excluida de las metricas de nivel de la tabla 1.\n")
+W("| Toma | attack | sustain | tail | lvlfix - principal sustain dB |")
+W("|---|---|---|---|---:|")
+for _tid, _d in sorted(lvlfix_refs.items()):
+    _refs = _d["refs"]; _off = _d["lvlfixMinusMainDb"].get("sustain")
+    W(f"| {_tid.replace('fix_', '')} | {_refs.get('attack', '—')} | {_refs.get('sustain', '—')} | {_refs.get('tail', '—')} | {_off:+.1f} |" if _off is not None else f"| {_tid.replace('fix_', '')} | {_refs.get('attack', '—')} | {_refs.get('sustain', '—')} | {_refs.get('tail', '—')} | — |")
 W("")
 
 W("## 2. Colas de presets: decaimiento real vs piso\n")
@@ -377,7 +523,7 @@ W("## 5. Veredicto (medible / no medible)\n")
 W("**Medibles (senal HW claramente sobre el piso, >= 6 dB; casi todas >= 12 dB):**")
 W("- Reverb (14 tomas, tail HW -64..-28 dBFS): medible. 11/14 con |delta| >= 3 dB.")
 W("- LFO->Amp (5 tomas, attack/sustain): medible, 4/5 con |delta| >= 3 dB (mediana 7.8/7.3 dB).")
-W("- Crusher (9 tomas, sustain): medible; el nivel RMS case (mediana 2 dB), el residual real es de forma (crest/HF).")
+W(f"- Crusher (9 tomas, sustain): medible. El nivel de la tabla 1 se compara contra la captura principal (`levelRef=main`; lvlfix es nivel reducido): mediana abs(RCLI-HW) = {fam_summary['crusher']['sustain']['medianAbsDeltaDb']} dB y SW-HW principal {_rng(d_rms_p)} dB. Crest SW-HW principal {_rng(d_cr_p)} dB (objetivo cumplido; frente a lvlfix {_rng(d_cr_l)} dB, diferencia del limitador de captura de la principal; ver 1.1).")
 W("- Sub (7 tomas): medible; `fix_sub_level_0` es un leak HW de -102.8 dBFS (+11 dB sobre idle), marginal.")
 W("- SuperSaw/Square/Tri (27 tomas): medible; 18/27 con |delta| >= 3 dB.")
 W("- Ruido (7 tomas): medible; `fix_noise_level_0` HW -85.8 dBFS vs SW -240 (leak HW, medible).")
@@ -385,12 +531,27 @@ W("- XMOD (30 tomas): medible en nivel (mediana 0.6 dB); la diferencia real es e
 W("- Banco Extended/CB (7 tomas): medible; col0/col64 de wave 120 y col0/64 de wave 127 estan a +10..+17 dB del piso (marginales pero por encima).")
 W("- Keytrack CC127 notas 60/84 (2 tomas): medible.")
 W("- Pitch Env (12 tomas), LFO S&H/Chaos (2), Fade (5), Filter Env (18), Portamento (9): medible en nivel; sus residuales son de forma/tiempo.")
-W("- Golden G01..G20 sustain (20 tomas) y tail de 16/20: medible. Casos con cola real y SW cortado: G08 (HW -80..-102 dBFS, decae 11.6 dB/s), G16 (cola real medible: HW -40..-159 dBFS, decae 64 dB/s), G11/G12/G13/G19 con delta 3.5..5.7 dB.")
-W("- Onboard pc_00..07: tail medible en pc_00/01/03..07 (delta 7.4..26.3 dB); pc_02 tail no medible.")
+gs_ = fam_summary["preset_G"]["sustain"]; gt_ = fam_summary["preset_G"]["tail"]
+W(f"- Golden G01..G20 sustain ({gs_['n']} tomas) y tail de {gt_['measurable']}/{gt_['n']}: medible. Casos con cola real y SW cortado: G08 (HW -80..-102 dBFS, decae 11.6 dB/s), G16 (cola real medible: HW -40..-159 dBFS, decae 64 dB/s), G11/G12/G13/G19 con delta 3.5..5.7 dB.")
+pc_takes_ = res["families"]["preset_pc"]["takes"]
+pc07_ = [k for k in sorted(pc_takes_) if re.match(r"^fix_pc_0[0-7]_", k)]
+def _pc_short(k):
+    parts = k.split("_")
+    return f"pc_{parts[2]}" if len(parts) > 2 else k
+pc_med_ = [_pc_short(k) for k in pc07_ if pc_takes_[k]["tail"]["measurable"]]
+pc_nom_ = [_pc_short(k) for k in pc07_ if not pc_takes_[k]["tail"]["measurable"]]
+W(f"- Onboard pc_00..07 tail (nivel segun 1.2; pc_00/02/05/07 usan la captura principal donde no tiene clipping): medible en {', '.join(pc_med_) or '—'}; no medible en {', '.join(pc_nom_) or '—'}.")
 W("")
 W("**No medibles con estas capturas (senal HW en el piso o por debajo):**")
 W("- G09, G10, G14, G15 tail: sin cola real post-noteOff. Su cola HW es decaimiento real ya bajo el piso que termina en silencio digital (piso -114.2 dBFS); no es ruido de fondo. Su sustain (-100..-82 dBFS) si es medible.")
-W("- pc_02 tail: HW -111.2 dBFS, +2.9 dB sobre piso (no medible).")
+pc_nm_written = False
+for _k in pc07_:
+    if not pc_takes_[_k]["tail"]["measurable"]:
+        _r = pc_takes_[_k]["tail"]
+        W(f"- {_pc_short(_k)} tail: HW {_r['hw']} dBFS, +{_r['marginDb']} dB sobre piso (no medible; ref. {_r['levelRef']}).")
+        pc_nm_written = True
+if not pc_nm_written:
+    W("- pc_00..07: ninguna cola queda no medible; en pc_02/pc_07 la captura principal no tiene clipping y la comparacion de nivel ya no usa lvlfix (21 dB mas baja).")
 W("- `fix_lfo_amp_0` marcado marginal por piso local conservador: la modulacion baja la senal a -10 dB en valles; frente al piso idle (-114.2) es medible.")
 W("")
 W("**No evaluable por entrada invalida (no es residual de DSP):**")

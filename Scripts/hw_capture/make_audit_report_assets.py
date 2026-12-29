@@ -83,6 +83,7 @@ W("- **RMS real sin normalizar** (dBFS); no se aplica normalizacion de ganancia.
 W("- **Binarios auditados (live, misma fuente viva)**: RenderCli `build-dsp/Release/Sys1mRenderCli.exe` y VST3 `build-dry/Release/ABDRSYS1M.vst3`, recompilados desde `ABDShared/Code/SynthEngines/Sys1m` + `ABDRSYS1M` tras aplicar tandas 1-3. Renders en `_renders_live_rcli/` y `_renders_live_vst3/` (424/424); sin compensaciones artificiales (B01 corregido en el wrapper).")
 W("- **Lineas C++**: el snapshot de fuente `_source_snapshot/` es copia 10:08. A las 10:46 otro proceso reemplazo `Source/Dsp/*.h` por cabeceras de reenvio a `SynthEngines/Sys1m`; por eso las lineas citadas en el informe de bugs son las del snapshot auditado.")
 W("- **CC11 Expression**: las tomas `lvlfix` pc_00/02/05/07 usan CC11=32 (atenuacion HW). El VST3 no expone parametro Expression, por lo que esas 4 tomas onboard salen ~+12 dB en VST; se documenta y no se usa como bug de DSP.")
+W("- **Capturas lvlfix (nivel reducido)**: 22 tomas se recapturaron con ganancia de captura menor (manifest `levelFixed`) porque la captura principal quedo marcada con clipping; la receta MIDI/PRM es identica y el nivel grabado queda ~4..21 dB por debajo de la principal. Por eso el RMS/pico de `lvlfix` NO se usa como referencia de nivel: el CSV trae `level_ref`, `levelref_rmsDbfs`, `levelref_comparable` y `*_minus_levelref_rmsDb` (referencia = captura principal si no tiene muestras a full-scale en la fase; si la principal tiene clipping, `level_ref=lvlfix-reduced` y la fila no es comparable en nivel). Las metricas de forma (centroide, f0, bandas, crest) siguen usando la captura del manifest.")
 W("- **VST3 audit**: `ABDAudioLab_Cli.exe vst3 audit --plugin build-dry\\Release\\ABDRSYS1M.vst3 --midi-note 60` -> valid=true, deterministic=true, maxAbsDiff=0.0, 48000 Hz; inspect en `vst_inspect.json` (71 parametros reales + 2096 pseudo-MIDI).\n")
 
 W("## 2. Bug critico del wrapper VST3 (stepped +1) — CORREGIDO (B01)\n")
@@ -91,19 +92,21 @@ W("- Fix aplicado: `auto steps = param_range;` en `parameter.cpp:124`; wrapper r
 W("- Verificado: inspect `OSC 1 Range` stepCount=5, `Voice Mode` stepCount=2; render `#2=0.6` (nota 60) -> f0 261.5 Hz = 8`; `#60=0.5` -> Mono (1 voz); `vst3 audit` valid=true, deterministic=true, maxAbsDiff=0.0.")
 W("- `vstcorr` en el CSV es el VST3 live SIN compensacion (identico a `vst`); se conserva por compatibilidad. Renders: `_renders_live_vst3/` y `_renders_live_rcli/`.\n")
 W("### 2.1 Delta global por fase (mediana, dB RMS)")
-W("| Fase | filas | VST - RCLI | VST - HW | p10..p90 (VST - HW) |")
-W("|---|---:|---:|---:|---|")
+W("`VST - HW` usa la referencia de nivel (`levelref`): captura principal cuando la toma es `lvlfix` y la principal no tiene muestras a full-scale en la fase. Las filas `lvlfix-reduced` (principal con clipping) se excluyen.")
+W("| Fase | filas | filas nivel | VST - RCLI | VST - HW (ref. nivel) | p10..p90 |")
+W("|---|---:|---:|---:|---:|---|")
 for ph in ("attack", "sustain", "tail"):
     rr = [r for r in rows if r["phase"] == ph]
+    rl = [r for r in rr if str(r.get("levelref_comparable")) in ("1", "True")]
     a = med([f(r["vst_minus_rcli_rmsDb"]) for r in rr])
-    c = med([f(r["vst_minus_hw_rmsDb"]) for r in rr])
-    vals = sorted(v for v in (f(r["vst_minus_hw_rmsDb"]) for r in rr) if v is not None)
+    c = med([f(r["vst_minus_levelref_rmsDb"]) for r in rl])
+    vals = sorted(v for v in (f(r["vst_minus_levelref_rmsDb"]) for r in rl) if v is not None)
     p10 = vals[int(0.1 * (len(vals) - 1))] if vals else None
     p90 = vals[int(0.9 * (len(vals) - 1))] if vals else None
-    W(f"| {ph} | {len(rr)} | {fmt(a,2)} | {fmt(c,2)} | {fmt(p10,1)} .. {fmt(p90,1)} |")
+    W(f"| {ph} | {len(rr)} | {len(rl)} | {fmt(a,2)} | {fmt(c,2)} | {fmt(p10,1)} .. {fmt(p90,1)} |")
 W("\nVST3 live y RenderCli salen de la misma fuente: la mediana VST - RCLI es ~0.0 dB en las tres fases. Las diferencias contra HW se deben al DSP y se detallan por bloque en la seccion 5.\n")
 W("## 3. Bloques x fase (medianas; RMS dBFS real, sin normalizar)\n")
-W("| Bloque | Fase | n | HW | RCLI | VSTcorr | RCLI-HW | VSTcorr-HW | VSTcorr-RCLI | dCentroide VSTcorr-RCLI % |")
+W("| Bloque | Fase | n (nivel) | HW (ref. nivel) | RCLI | VSTcorr | RCLI-HW | VSTcorr-HW | VSTcorr-RCLI | dCentroide VSTcorr-RCLI % |")
 W("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
 groups = []
 for r in rows:
@@ -112,11 +115,13 @@ for r in rows:
 for g in groups:
     for ph in ("attack", "sustain", "tail"):
         rr = [r for r in rows if r["group"] == g and r["phase"] == ph]
-        if not rr:
+        rl = [r for r in rr if str(r.get("levelref_comparable")) in ("1", "True")]
+        if not rl:
             continue
-        wh = med([f(r["hw_rmsDbfs"]) for r in rr]); wr = med([f(r["rcli_rmsDbfs"]) for r in rr]); wv = med([f(r["vstcorr_rmsDbfs"]) for r in rr])
-        dc = med([f(r["vstcorr_minus_rcli_centroidPct"]) for r in rr])
-        W(f"| {g} | {ph} | {len(rr)} | {fmt(wh,1)} | {fmt(wr,1)} | {fmt(wv,1)} | {fmt(med([f(r['rcli_minus_hw_rmsDb']) for r in rr]),1)} | {fmt(med([f(r['vstcorr_minus_hw_rmsDb']) for r in rr]),1)} | {fmt(med([f(r['vstcorr_minus_rcli_rmsDb']) for r in rr]),1)} | {fmt(dc,1)} |")
+        wh = med([f(r["levelref_rmsDbfs"]) for r in rl]); wr = med([f(r["rcli_rmsDbfs"]) for r in rl]); wv = med([f(r["vstcorr_rmsDbfs"]) for r in rl])
+        dc = med([f(r["vstcorr_minus_rcli_centroidPct"]) for r in rl])
+        W(f"| {g} | {ph} | {len(rl)} | {fmt(wh,1)} | {fmt(wr,1)} | {fmt(wv,1)} | {fmt(med([f(r['rcli_minus_levelref_rmsDb']) for r in rl]),1)} | {fmt(med([f(r['vstcorr_minus_levelref_rmsDb']) for r in rl]),1)} | {fmt(med([f(r['vstcorr_minus_rcli_rmsDb']) for r in rl]),1)} | {fmt(dc,1)} |")
+W("\nLas columnas de RMS (HW, deltas contra HW) usan la referencia de nivel; se excluyen las fases `lvlfix-reduced` (captura principal con clipping; no hay referencia de nivel valida). Centroide/forma no dependen del nivel y usan la captura del manifest.")
 
 def preset_table(title, prefix, max_idx=None):
     W(f"\n### {title}\n")
@@ -136,13 +141,15 @@ def preset_table(title, prefix, max_idx=None):
         cells = []
         for ph in ("attack", "sustain", "tail"):
             r = next((x for x in rows if x["take_id"] == tid and x["phase"] == ph), None)
-            cells.append(f"{fmt(f(r['hw_rmsDbfs']),1)} / {fmt(f(r['rcli_rmsDbfs']),1)} / {fmt(f(r['vstcorr_rmsDbfs']),1)}" if r else "—")
+            hwv = f(r.get("levelref_rmsDbfs")) if r and r.get("levelref_rmsDbfs") not in (None, "") else (f(r["hw_rmsDbfs"]) if r else None)
+            mark = "†" if (r and str(r.get("hw_level_fixed")) == "1" and str(r.get("levelref_comparable")) not in ("1", "True")) else ""
+            cells.append(f"{fmt(hwv,1)}{mark} / {fmt(f(r['rcli_rmsDbfs']),1)} / {fmt(f(r['vstcorr_rmsDbfs']),1)}" if r else "—")
         W(f"| {tid.replace('fix_', '')} | " + " | ".join(cells) + " |")
 
 W("\n## 4. Presets\n")
 preset_table("4.1 Golden G01..G20", "fix_G")
 preset_table("4.2 Onboard pc_00..pc_15", "fix_pc_", max_idx=16)
-W("\nNota: el dataset contiene 64 tomas onboard (`fix_pc_00_long`..`fix_pc_63_long` si estan en el manifest/CSV); aqui se listan las 16 solicitadas. pc_00/02/05/07 usan CC11=32 y VST no tiene Expression: su VSTcorr sale ~+12 dB vs HW.\n")
+W("\nNota: el dataset contiene 64 tomas onboard (`fix_pc_00_long`..`fix_pc_63_long` si estan en el manifest/CSV); aqui se listan las 16 solicitadas. pc_00/02/05/07 usan CC11=32 y VST no tiene Expression: su VSTcorr sale ~+12 dB vs HW. En las tomas `lvlfix` la columna HW muestra la captura principal cuando no tiene clipping en la fase; `†` marca fase sin referencia de nivel comparable (se muestra lvlfix, nivel reducido). pc_08..63: el PRM de backup es un placeholder (`----------------`, mismo contenido); la cola HW es una cola real decreciente, pero el render SW usa ese PRM placeholder y corta a -240: esas tomas no validan paridad (ver `RESIDUAL_TRIAGE.md`). pc_03 y pc_04 comparten PRM.\n")
 
 # ---------- isolated sweep tables ----------
 W("## 5. Barridos aislados y contrato de parametros (HW / RCLI / VSTcorr)\n")
@@ -251,20 +258,24 @@ for k in sorted(hw["fx"]["reverb"], key=lambda x: int(x.split("_")[-1]) if x.spl
     cc = k.split("_")[-1]
     W(f"| {cc} | {fmt(a.get('tailRmsDbfs'),1)} / {fmt(b.get('tailRmsDbfs'),1)} / {fmt(c.get('tailRmsDbfs'),1)} | {fmt(a.get('rt60EstSec'),2)} / {fmt(b.get('rt60EstSec'),2)} / {fmt(c.get('rt60EstSec'),2)} | {fmt(a.get('tailSideDbfs'),1)} / {fmt(b.get('tailSideDbfs'),1)} / {fmt(c.get('tailSideDbfs'),1)} | {fmt(a.get('tailWidth'),2)} / {fmt(b.get('tailWidth'),2)} / {fmt(c.get('tailWidth'),2)} |")
 W("\nTone (ruido; pendiente por octava) y Crusher:\n")
-W("| CC | Tone pendiente dB/oct HW/RCLI/VSTc | Crusher crest dB HW/RCLI/VSTc | Crusher HF>4k dB HW/RCLI/VSTc |")
-W("|---|---|---|---|")
+W("| CC | Tone pendiente dB/oct HW/RCLI/VSTc | Crusher crest dB HW princ / HW lvlfix / RCLI / VSTc | Crusher RMS dBFS HW princ / RCLI / VSTc | Crusher HF>4k dB HW lvlfix/RCLI/VSTc |")
+W("|---|---|---|---|---|")
 for cc in (0, 16, 32, 48, 64, 80, 96, 112, 127):
     at = hw["tone_crush"]["tone"].get(f"fix_tone_{cc}", {}); bt = rc["tone_crush"]["tone"].get(f"fix_tone_{cc}", {}); ct = vc["tone_crush"]["tone"].get(f"fix_tone_{cc}", {})
     ac = hw["tone_crush"]["crusher"].get(f"fix_crusher_{cc}", {}); bc = rc["tone_crush"]["crusher"].get(f"fix_crusher_{cc}", {}); cvc = vc["tone_crush"]["crusher"].get(f"fix_crusher_{cc}", {})
-    W(f"| {cc} | {fmt(at.get('slopeDbOct'),2)} / {fmt(bt.get('slopeDbOct'),2)} / {fmt(ct.get('slopeDbOct'),2)} | {fmt(ac.get('crestDb'),1)} / {fmt(bc.get('crestDb'),1)} / {fmt(cvc.get('crestDb'),1)} | {fmt(ac.get('hfAbove4kDb'),1)} / {fmt(bc.get('hfAbove4kDb'),1)} / {fmt(cvc.get('hfAbove4kDb'),1)} |")
+    crest_main = ac.get("crestDbMain", ac.get("crestDb"))
+    crest_lvl = ac.get("crestDb") if ac.get("lvlfixReduced") else None
+    rms_main = ac.get("rmsDbfsMain", ac.get("rmsDbfs"))
+    W(f"| {cc} | {fmt(at.get('slopeDbOct'),2)} / {fmt(bt.get('slopeDbOct'),2)} / {fmt(ct.get('slopeDbOct'),2)} | {fmt(crest_main,1)} / {fmt(crest_lvl,1)} / {fmt(bc.get('crestDb'),1)} / {fmt(cvc.get('crestDb'),1)} | {fmt(rms_main,1)} / {fmt(bc.get('rmsDbfs'),1)} / {fmt(cvc.get('rmsDbfs'),1)} | {fmt(ac.get('hfAbove4kDb'),1)} / {fmt(bc.get('hfAbove4kDb'),1)} / {fmt(cvc.get('hfAbove4kDb'),1)} |")
+W("\nCrusher: `HW lvlfix` es la captura de nivel reducido (manifest); `HW princ` es la captura principal (nivel nominal). Nivel y crest del crusher se comparan contra la principal: tras la calibracion por CC (curvas de ganancia y realce de picos en `Sys1mAmpFx.h`), RCLI/VSTc coinciden con `HW princ` (RMS -13.51..-11.76 dBFS; crest 11.49..13.14 dB; error <=0.14 dB en ventana 0.2..0.6 s y acorde en esta tabla). `HW lvlfix` es la misma salida HW sin limitar (crest 14.35..14.94 dB, picos +1.2..+2.7 dBFS equivalentes a nivel nominal): el render SW lleva techo a ~-0.26 dBFS que reproduce el limitador de la captura principal, y su forma interna sin techo iguala el crest de lvlfix (±0.01 dB). Ver `REVERB_LFOAMP_CRUSHER_LAWS.md` 3.3.")
 
 W("\n## 6. VST3 live vs RenderCli (misma fuente)\n")
 W("RenderCli y VST3 se recompilaron desde la misma fuente viva; B01 corregido en el wrapper. La mediana VST - RCLI es ~0.0 dB en attack/sustain/tail. No hay compensaciones artificiales.\n")
 W("## 7. Limitaciones\n")
-W("- Tomas `lvlfix` recapturadas a nivel reducido (22 tomas, ver manifest `levelFixed`).")
+W("- Tomas `lvlfix` recapturadas a nivel reducido (22 tomas, manifest `levelFixed`; misma receta, nivel ~4..21 dB bajo la principal). Su RMS/pico no es referencia de nivel: en el CSV, `level_ref`/`*_minus_levelref_rmsDb` dan la comparacion contra la principal cuando no tiene clipping; si la principal tiene clipping la fase queda como `lvlfix-reduced` (no comparable) y se excluye de medianas de nivel.")
 W("- `fix_penv_decay_64` y varias tomas `penv` tienen artefactos de deteccion de tono al inicio.")
 W("- CC11 Expression: VST3 no expone parametro Expression; pc_00/02/05/07 con CC11=32 salen ~+12 dB en VST.")
-W("- Tomas `pc_08..15`: la cola HW es ruido de fondo de salida; no se modela como cola de envolvente.")
+W("- Tomas `pc_08..63`: PRM de backup placeholder; cola HW real decreciente (-18..-27 dB/s) frente a SW -240. No evaluables hasta tener el PRM real; ver `RESIDUAL_TRIAGE.md`.")
 (REP / "VST_PARITY_REPORT.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 print("wrote", REP / "VST_PARITY_REPORT.md", "lines", len(L))
 print("ab_listen pairs:", len(PAIRS))

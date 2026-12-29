@@ -66,6 +66,7 @@ def basic_metrics(a, sr, t0, t1):
     return {
         "rmsDbfs": round(db(rms), 2),
         "peakDbfs": round(db(peak), 2),
+        "clipFrac": round(float(np.mean(np.abs(seg) > 0.999)), 6),
         "centroidHz": round(cen, 1),
         "sideDbfs": round(db(side_rms), 2),
         "midSideDb": round(db(rms) - db(side_rms), 2),
@@ -304,22 +305,28 @@ def main():
                 hw_path = p
         if not hw_path.exists():
             continue
+        # lvlfix = recaptura a nivel reducido (misma receta MIDI/PRM, ganancia de captura menor)
+        is_lvl = bool(man_jobs.get(tid, {}).get("levelFixed")) or ("lvlfix" in str(hw_path).replace("\\", "/"))
+        main_path = AUDIT / f"{tid}.wav"
         dur = float(take.get("durSec", 1.0))
         noff = float(take.get("noteOffSec", 0.6))
         sources = {"hw": hw_path, "rcli": RCLI / f"{tid}.wav", "vst": VST / f"{tid}.wav",
                    "vstcorr": VSTC / f"{tid}.wav"}
-        entry = {"group": group_of(tid), "sources": {}}
+        if is_lvl and main_path.exists():
+            sources["hwp"] = main_path
+        entry = {"group": group_of(tid), "sources": {}, "levelFixed": is_lvl}
+        need_traj = tid.startswith(("fix_penv", "fix_porta", "fix_fenv", "fix_selfosc", "fix_keytrack", "fix_lfo_pitch"))
+        need_lfo = tid.startswith(("fix_lfo", "fix_G17", "fix_pc_", "fix_G"))
         for src, p in sources.items():
             if not p.exists():
                 entry["sources"][src] = None
                 continue
-            need_traj = tid.startswith(("fix_penv", "fix_porta", "fix_fenv", "fix_selfosc", "fix_keytrack", "fix_lfo_pitch"))
-            need_lfo = tid.startswith(("fix_lfo", "fix_G17", "fix_pc_", "fix_G"))
             try:
                 entry["sources"][src] = analyze_file(p, dur, noff, do_traj=need_traj, do_lfo=need_lfo)
             except Exception as e:
                 entry["sources"][src] = {"error": str(e)}
         results[tid] = entry
+        hwp_src = entry["sources"].get("hwp")
         for phase in ("attack", "sustain", "tail"):
             row = {"group": entry["group"], "take_id": tid, "phase": phase}
             vals = {}
@@ -327,7 +334,7 @@ def main():
                 s = entry["sources"].get(src)
                 d = s.get(phase) if isinstance(s, dict) else None
                 vals[src] = d
-                for key in ("rmsDbfs", "peakDbfs", "centroidHz", "f0Hz", "sideDbfs", "lrCorr", "midSideDb"):
+                for key in ("rmsDbfs", "peakDbfs", "clipFrac", "centroidHz", "f0Hz", "sideDbfs", "lrCorr", "midSideDb"):
                     row[f"{src}_{key}"] = d.get(key) if d else None
                 for b in ("sub", "low", "mid", "high", "air"):
                     row[f"{src}_{b}Db"] = d["bands"][b] if d else None
@@ -348,6 +355,29 @@ def main():
             row["vstcorr_minus_hw_centroidPct"] = round((vals["vstcorr"]["centroidHz"] / vals["hw"]["centroidHz"] - 1) * 100, 2) if vals.get("vstcorr") and vals.get("hw") and vals["hw"].get("centroidHz") else None
             row["vstcorr_minus_rcli_rmsDb"] = delta("vstcorr", "rmsDbfs", "rcli")
             row["vstcorr_minus_rcli_centroidPct"] = round((vals["vstcorr"]["centroidHz"] / vals["rcli"]["centroidHz"] - 1) * 100, 2) if vals.get("vstcorr") and vals.get("rcli") and vals["rcli"].get("centroidHz") else None
+            # --- referencia de nivel: las capturas lvlfix estan a nivel reducido ---
+            d_main = hwp_src.get(phase) if isinstance(hwp_src, dict) else None
+            main_clip = d_main.get("clipFrac") if d_main else None
+            row["hw_level_fixed"] = 1 if is_lvl else 0
+            if not is_lvl:
+                level_ref, comparable, ref_rms, ref_clip = "hw", True, row["hw_rmsDbfs"], row.get("hw_clipFrac")
+            elif d_main is not None and main_clip is not None and main_clip == 0.0 and d_main.get("rmsDbfs") is not None:
+                level_ref, comparable, ref_rms, ref_clip = "main", True, d_main["rmsDbfs"], main_clip
+            else:
+                level_ref, comparable, ref_rms, ref_clip = "lvlfix-reduced", False, row["hw_rmsDbfs"], main_clip
+            row["level_ref"] = level_ref
+            row["levelref_comparable"] = 1 if comparable else 0
+            row["levelref_rmsDbfs"] = ref_rms
+            row["levelref_clipFrac"] = ref_clip
+            row["hwmain_rmsDbfs"] = d_main.get("rmsDbfs") if d_main else None
+            row["hwmain_peakDbfs"] = d_main.get("peakDbfs") if d_main else None
+            row["hwmain_clipFrac"] = main_clip
+            for src in ("rcli", "vst", "vstcorr"):
+                sv = vals.get(src)
+                ok_main = bool(sv and d_main and sv.get("rmsDbfs") is not None and d_main.get("rmsDbfs") is not None)
+                row[f"{src}_minus_hwmain_rmsDb"] = round(sv["rmsDbfs"] - d_main["rmsDbfs"], 3) if ok_main else None
+                ok_ref = bool(comparable and sv and sv.get("rmsDbfs") is not None and ref_rms is not None)
+                row[f"{src}_minus_levelref_rmsDb"] = round(sv["rmsDbfs"] - ref_rms, 3) if ok_ref else None
             rows.append(row)
     REPORTS.mkdir(parents=True, exist_ok=True)
     # write JSON
