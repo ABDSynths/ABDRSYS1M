@@ -63,6 +63,7 @@ export function createSys1mPanel(container, bridge, options = {}) {
     instanceId: 'sys1m',
     outPorts: SYS1M_OUT_PORTS,
     inPorts: SYS1M_IN_PORTS,
+    overlayHostEl: options.overlayHostEl || null,
   });
 
   const matrixModal = createSemiModularMatrixModal({
