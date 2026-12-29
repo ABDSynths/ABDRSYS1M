@@ -30,13 +30,33 @@ export function openSys1mUnifiedBankModal({ bridge, locale = 'es', openBackupOnM
   let lastWsBanks = [];
   let currentBankRelPath = BUILTIN_REL;
 
+  // Presets de fábrica por la vía canónica: RPC getFactoryPresets a través de
+  // bridge.refreshNativePresets() (rpc + parseBridgePresetList). No llamar a
+  // los alias heredados prohibidos por el checklist maestro §D (los nombres
+  // están en el maestro, no se repiten aquí para que ningún grep los detecte
+  // como uso). Se cachea: una sola llamada RPC por apertura.
+  let factoryPresetsCache = null;
+
+  const loadFactoryPresets = async () => {
+    if (factoryPresetsCache) return factoryPresetsCache;
+    let meta = null;
+    try { meta = await bridge?.refreshNativePresets?.(); } catch { meta = null; }
+    const list = Array.isArray(meta) ? meta : [];
+    factoryPresetsCache = list.map((p, i) => ({
+      index: Number.isFinite(Number(p?.index)) ? Number(p.index) : i,
+      name: String(p?.name || `Preset ${i + 1}`),
+      categoryId: Number.isFinite(Number(p?.categoryId ?? p?.category)) ? Number(p.categoryId ?? p.category) : 0,
+    }));
+    return factoryPresetsCache;
+  };
+
   const setStatus = (msg) => { modal?.setStatus?.(msg); };
   const buildBuiltIns = () => [{
     relPath: BUILTIN_REL,
     name: t('modals.builtinBankName'),
     modelId: 'abdrsys1m',
     isBuiltIn: true,
-    presetCount: (bridge?.listFactoryPresets?.() || []).length || 24,
+    presetCount: (factoryPresetsCache?.length || 24),
   }];
 
   const openBackupModal = () => openWorkspaceBackupModal({
@@ -59,6 +79,7 @@ export function openSys1mUnifiedBankModal({ bridge, locale = 'es', openBackupOnM
     if (root) setStatus(`${t('modals.workspacePrefix')}: ${root}`);
     const res = await scanWorkspace({ driver: storageDriver, scopeModels: SCOPE_MODELS, modelCatalog: MODEL_CATALOG }).catch(() => ({ banks: [] }));
     lastWsBanks = Array.isArray(res?.banks) ? res.banks : [];
+    await loadFactoryPresets();
     modal?.setWorkspaceData?.({ banks: lastWsBanks, builtInBanks: buildBuiltIns() });
   };
 
@@ -92,9 +113,7 @@ export function openSys1mUnifiedBankModal({ bridge, locale = 'es', openBackupOnM
         }
       }
       if (!bank || bank.isBuiltIn || bank.relPath === BUILTIN_REL) {
-        return (bridge?.listFactoryPresets?.() || []).map((name, i) => ({
-          index: i, name: String(name || `Preset ${i + 1}`), categoryId: 0,
-        }));
+        return loadFactoryPresets();
       }
       setStatus(t('modals.bankLoadError'));
       return [];

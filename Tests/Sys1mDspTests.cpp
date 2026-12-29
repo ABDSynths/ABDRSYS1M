@@ -231,6 +231,6 @@ int main()
     assert(parseSys1mPrm(serializeSys1mPrm(pPrm, pName), pRt, pRtName));
     assert(pRt.voiceMode == 1 && pRt.lfoWave == 2 && pRt.osc1Variant);
 
-    std::printf("Sys1mDspTests PASSED (including 71/71 param sensitivity).\n");
+    std::printf("Sys1mDspTests PASSED (including 73/73 param sensitivity).\n");
     return 0;
 }
