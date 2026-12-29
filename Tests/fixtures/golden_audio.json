@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "engineId": "sys1m_synth",
-  "rmsL": 0.39311240,
-  "rmsR": 0.39311240,
+  "rmsL": 0.38649707,
+  "rmsR": 0.38649707,
   "peakL": 1.59315741,
   "peakR": 1.59315741,
-  "dcL": 0.00000170,
-  "dcR": 0.00000170,
-  "lowBandRms": 0.21565753,
-  "midBandRms": 0.28006947,
-  "highBandRms": 0.08968978,
-  "zeroCrossRate": 0.03013889,
+  "dcL": 0.00000118,
+  "dcR": 0.00000118,
+  "lowBandRms": 0.21198684,
+  "midBandRms": 0.27545241,
+  "highBandRms": 0.08799981,
+  "zeroCrossRate": 0.03531944,
   "nanInfCount": 0
 }

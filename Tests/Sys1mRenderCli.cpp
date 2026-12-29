@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -114,9 +115,9 @@ int main(int argc, char** argv)
         return 2;
     }
 
-    Sys1mEngine eng;
+    auto eng = std::make_unique<Sys1mEngine>();
     constexpr int kBlock = 128;
-    eng.prepare(sr, kBlock);
+    eng->prepare(sr, kBlock);
     auto patch = Sys1mPatch::initSaw();
     if (!prmPath.empty())
     {
@@ -132,7 +133,7 @@ int main(int argc, char** argv)
     patch.transposeSemitones += transposeSt;
     for (const auto& [cc, val] : ccs)
         applyWireCcToPatch(patch, static_cast<uint8_t>(cc), static_cast<uint8_t>(val));
-    eng.setPatch(patch);
+    eng->setPatch(patch);
 
     auto events = parseMinimalMidiEvents(eventsJson);
     if (events.empty() && midiNote >= 0)
@@ -153,16 +154,16 @@ int main(int argc, char** argv)
         while (nextEv < events.size() && tNow >= events[nextEv].tSec)
         {
             const auto& ev = events[nextEv++];
-            if (ev.type == 0) eng.noteOn(ev.a, static_cast<float>(ev.b) / 127.0f);
-            else if (ev.type == 1) eng.noteOff(ev.a);
+            if (ev.type == 0) eng->noteOn(ev.a, static_cast<float>(ev.b) / 127.0f);
+            else if (ev.type == 1) eng->noteOff(ev.a);
             else if (ev.type == 2)
             {
                 applyWireCcToPatch(patch, static_cast<uint8_t>(ev.a), static_cast<uint8_t>(ev.b));
-                eng.setPatch(patch);
+                eng->setPatch(patch);
             }
         }
         const int n = static_cast<int>(std::min<std::size_t>(kBlock, totalFrames - pos));
-        eng.renderBlock(outL.data() + pos, outR.data() + pos, n);
+        eng->renderBlock(outL.data() + pos, outR.data() + pos, n);
     }
 
     std::vector<float> interleaved(totalFrames * 2u, 0.0f);
