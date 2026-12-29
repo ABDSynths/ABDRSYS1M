@@ -194,7 +194,7 @@ int main()
     pSync1 = pSync0; pSync1.tempoSync = true;
     assert(renderPair(pSync0, pSync1) > 1.0f);
 
-    // 8. 71/71 Parameter Sensitivity Sweep (min vs max produces finite audio delta)
+    // 8. 73/73 Parameter Sensitivity Sweep (min vs max produces finite audio delta)
     Sys1mPatch base;
     base.voiceMode = 1; base.osc2CoarseSt = 7; base.mixOsc1Pct = 50.0f; base.mixOsc2Pct = 50.0f;
     base.mixSubPct = 35.0f; base.mixNoisePct = 20.0f; base.osc1ColorPct = 40.0f;

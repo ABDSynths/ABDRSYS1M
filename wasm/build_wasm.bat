@@ -1,7 +1,6 @@
 @echo off
 setlocal
 if defined EMSDK if exist "%EMSDK%\emsdk_env.bat" call "%EMSDK%\emsdk_env.bat"
-if not defined EMSDK if exist "D:\desarrollos\emsdk\emsdk_env.bat" call "D:\desarrollos\emsdk\emsdk_env.bat"
 cd /d "%~dp0"
 if not exist build_wasm mkdir build_wasm
 call emcmake cmake -G Ninja -S . -B build_wasm -DCMAKE_BUILD_TYPE=Release

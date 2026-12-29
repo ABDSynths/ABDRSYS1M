@@ -36,7 +36,7 @@ export function openSys1mUnifiedBankModal({ bridge, locale = 'es', openBackupOnM
     name: t('modals.builtinBankName'),
     modelId: 'abdrsys1m',
     isBuiltIn: true,
-    presetCount: (bridge?.getFactoryPresetMeta?.() || []).length || 24,
+    presetCount: (bridge?.listFactoryPresets?.() || []).length || 24,
   }];
 
   const openBackupModal = () => openWorkspaceBackupModal({
@@ -92,8 +92,8 @@ export function openSys1mUnifiedBankModal({ bridge, locale = 'es', openBackupOnM
         }
       }
       if (!bank || bank.isBuiltIn || bank.relPath === BUILTIN_REL) {
-        return (bridge?.getFactoryPresetMeta?.() || []).map((p, i) => ({
-          index: Number(p.index ?? i), name: p.name, categoryId: p.category ?? 0,
+        return (bridge?.listFactoryPresets?.() || []).map((name, i) => ({
+          index: i, name: String(name || `Preset ${i + 1}`), categoryId: 0,
         }));
       }
       setStatus(t('modals.bankLoadError'));

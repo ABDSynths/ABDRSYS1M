@@ -45,16 +45,25 @@
     "maxSlots": 8,
     "slotPolicy": "curated",
     "allowedModules": [
-      "sys1m_osc",
-      "sys1m_vcf",
       "sys1m_lfo",
-      "sys1m_amp",
+      "sys1m_osc",
+      "sys1m_noise",
+      "sys1m_mixer",
+      "sys1m_pitch_env",
+      "sys1m_vcf",
+      "sys1m_env",
+      "sys1m_vca",
       "sys1m_scatter",
-      "env_ad",
+      "turing_seq",
+      "wavefolder",
+      "sample_and_hold",
+      "bbd_delay_mn3207",
+      "phaser4",
       "adsr",
+      "env_ad",
+      "ring_mod",
       "mixer",
-      "pink_noise",
-      "ring_mod"
+      "pink_noise"
     ]
   },
   "hardwareBridge": {

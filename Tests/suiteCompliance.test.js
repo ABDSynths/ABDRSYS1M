@@ -28,6 +28,7 @@ describe('ABDRSYS1M Domain Compliance', () => {
       for (const sec of row.sections) {
         for (const p of [...(sec.basic || []), ...(sec.expanded || [])]) {
           uiKeys.add(p.key);
+          if (p.bankKey) uiKeys.add(p.bankKey);
         }
       }
     }
