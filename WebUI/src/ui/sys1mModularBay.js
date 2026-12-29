@@ -10,6 +10,7 @@ import ringMod from '../../../../ABDModular/specs/modules/ring_mod.module.json';
 import mixer from '../../../../ABDModular/specs/modules/mixer.module.json';
 import pinkNoise from '../../../../ABDModular/specs/modules/pink_noise.module.json';
 import sys1mOsc from '../../../../ABDModular/specs/modules/sys1m_osc.module.json';
+import sys1mNoise from '../../../../ABDModular/specs/modules/sys1m_noise.module.json';
 import sys1mMixer from '../../../../ABDModular/specs/modules/sys1m_mixer.module.json';
 import sys1mVcf from '../../../../ABDModular/specs/modules/sys1m_vcf.module.json';
 import sys1mLfo from '../../../../ABDModular/specs/modules/sys1m_lfo.module.json';
@@ -23,7 +24,7 @@ const STORAGE_KEY = 'abdrsys1m.modularBay.v2';
 const CURATED_SPECS = [
   turingSeq, wavefolder, sampleAndHold, bbdDelay, phaser4,
   adsr, envAd, ringMod, mixer, pinkNoise,
-  sys1mOsc, sys1mMixer, sys1mVcf, sys1mLfo,
+  sys1mOsc, sys1mNoise, sys1mMixer, sys1mVcf, sys1mLfo,
   sys1mPitchEnv, sys1mEnv, sys1mVca, sys1mScatter,
 ];
 
