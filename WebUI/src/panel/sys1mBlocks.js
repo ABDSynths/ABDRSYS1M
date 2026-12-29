@@ -4,5 +4,6 @@ export {
   SYS1M_IN_PORTS,
   SYS1M_NORMALLED_ROUTES,
   SYS1M_OUT_PORTS,
+  SYS1M_SUPRABLOCKS,
   buildSys1mBlocks,
 } from '@abdsynths/shared/components/SynthEngines/Sys1m/sys1mBlocks.js';

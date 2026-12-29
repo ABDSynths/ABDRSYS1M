@@ -4,7 +4,7 @@ import {
   mountKitBlockGroup,
   UnitBindingScope,
 } from '@abdsynths/shared/components/unit-kit';
-import { SYS1M_BLOCK_ROWS, SYS1M_IN_PORTS, SYS1M_NORMALLED_ROUTES, SYS1M_OUT_PORTS } from './sys1mBlocks.js';
+import { SYS1M_BLOCK_ROWS, SYS1M_IN_PORTS, SYS1M_NORMALLED_ROUTES, SYS1M_OUT_PORTS, SYS1M_SUPRABLOCKS } from './sys1mBlocks.js';
 import { SYS1M_UNIT_ID } from './sys1mBlockDrawer.js';
 import { t } from '../i18n/index.js';
 
@@ -50,6 +50,8 @@ export function createSys1mPanel(container, bridge, options = {}) {
     const grp = mountKitBlockGroup(grid, scope, bridge, row.sections, {
       unitId: options.unitId || SYS1M_UNIT_ID,
       patchInstanceId: 'sys1m',
+      hostTarget: 'synth',
+      suprablocks: SYS1M_SUPRABLOCKS,
       locale,
       onOpenDrawer: options.onOpenDrawer,
     });
