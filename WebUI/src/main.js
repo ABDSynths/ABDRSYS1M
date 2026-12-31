@@ -44,7 +44,7 @@ export async function mountStandaloneSys1m(rootEl, options = {}) {
     parameters: PARAMETERS_SPEC.parameters,
     i18n,
     maxVoices: 4,
-    aboutRepo: 'ajabadia/ABDRSYS1M',
+    aboutRepo: 'ABDSynths/ABDRSYS1M',
     aboutVersion: '0.1.1',
     aboutImageSrc: './assets/models/roland-system1m.webp',
     keyboardSpecs: {
