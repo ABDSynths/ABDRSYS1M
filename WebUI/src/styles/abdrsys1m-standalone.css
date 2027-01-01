@@ -74,19 +74,12 @@ button, [role="button"], .abd-engine-btn, .abd-route-btn { touch-action: manipul
   border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg);
 }
 .sys1m-faceplate-title-group, .sys1m-faceplate-meta { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.sys1m-faceplate-thumb { block-size: 30px; inline-size: auto; object-fit: contain; }
 .sys1m-faceplate-badge {
   padding: 2px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-accent);
   color: var(--color-accent); font-family: var(--font-mono); font-size: var(--text-md); font-weight: 700; letter-spacing: 0.08em;
 }
 .sys1m-faceplate-sub, .sys1m-faceplate-flow { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); letter-spacing: 0.05em; }
-.sys1m-faceplate-banner {
-  display: flex; justify-content: center; padding: var(--space-2);
-  border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg);
-}
-.sys1m-faceplate-banner[hidden] { display: none; }
-.sys1m-faceplate-hero { max-inline-size: min(100%, 880px); block-size: auto; object-fit: contain; }
-.sys1m-faceplate-toggle[aria-pressed="true"], .sys1m-mono-pill[aria-pressed="true"] {
+.sys1m-mono-pill[aria-pressed="true"] {
   border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-dim);
 }
 

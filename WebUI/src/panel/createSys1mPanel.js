@@ -17,7 +17,6 @@ export function createSys1mPanel(container, bridge, options = {}) {
   faceplate.innerHTML = `
     <header class="sys1m-faceplate-header">
       <div class="sys1m-faceplate-title-group">
-        <img class="sys1m-faceplate-thumb" src="./assets/models/thumbs/roland-system1m.webp" alt="Roland SYSTEM-1m" />
         <span class="sys1m-faceplate-badge">SYSTEM-1m</span>
         <span class="sys1m-faceplate-sub">4-VOICE ACB PLUG-OUT // SEMI-MODULAR SYNTHESIZER</span>
       </div>
@@ -26,20 +25,14 @@ export function createSys1mPanel(container, bridge, options = {}) {
         <button type="button" class="abd-engine-btn" data-action="open-matrix"></button>
         <button type="button" class="abd-engine-btn" data-action="clear-cables"></button>
         <button type="button" class="abd-engine-btn" data-action="hide-cables"></button>
-        <button type="button" class="abd-engine-btn sys1m-faceplate-toggle" data-action="toggle-faceplate" aria-pressed="false">FRONTAL</button>
       </div>
-    </header>
-    <div class="sys1m-faceplate-banner" hidden>
-      <img class="sys1m-faceplate-hero" src="./assets/models/roland-system1m.webp" alt="Roland SYSTEM-1m Faceplate" />
-    </div>`;
+    </header>`;
   container.appendChild(faceplate);
 
   const monoBtn = faceplate.querySelector('[data-action="toggle-mono"]');
   const matrixBtn = faceplate.querySelector('[data-action="open-matrix"]');
   const clearBtn = faceplate.querySelector('[data-action="clear-cables"]');
   const hideBtn = faceplate.querySelector('[data-action="hide-cables"]');
-  const toggleBtn = faceplate.querySelector('[data-action="toggle-faceplate"]');
-  const bannerEl = faceplate.querySelector('.sys1m-faceplate-banner');
 
   const blockGroups = [];
   for (const row of SYS1M_BLOCK_ROWS) {
@@ -90,18 +83,12 @@ export function createSys1mPanel(container, bridge, options = {}) {
 
   const updateLabels = () => {
     void locale;
-    if (toggleBtn) toggleBtn.textContent = locale === 'en' ? 'FACEPLATE' : 'FRONTAL';
     if (monoBtn) monoBtn.textContent = t('patchbay.monoBtn');
     if (matrixBtn) matrixBtn.textContent = t('patchbay.matrix');
     if (clearBtn) clearBtn.textContent = t('patchbay.clear');
     if (hideBtn) hideBtn.textContent = t(patchOverlay.mgr.cablesHidden ? 'patchbay.show' : 'patchbay.hide');
   };
 
-  toggleBtn?.addEventListener('click', () => {
-    if (!bannerEl) return;
-    bannerEl.hidden = !bannerEl.hidden;
-    toggleBtn.setAttribute('aria-pressed', String(!bannerEl.hidden));
-  });
   monoBtn?.addEventListener('click', () => {
     const cur = Math.round(bridge?.getParam?.('voice_mode') ?? 0);
     bridge?.beginGesture?.('voice_mode');
